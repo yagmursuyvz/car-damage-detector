@@ -229,3 +229,9 @@ data/processed/*
 !data/processed/.gitkeep
 mlruns/
 models/
+
+# image data (tracked with DVC later)
+data/ai/*
+data/real/*
+!data/ai/.gitkeep
+!data/real/.gitkeep
