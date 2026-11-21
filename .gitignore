@@ -235,3 +235,7 @@ data/ai/*
 data/real/*
 !data/ai/.gitkeep
 !data/real/.gitkeep
+
+# test generator and rejected images (tracked with DVC later or not at all)
+data/test_generator/
+data/ai_review/
