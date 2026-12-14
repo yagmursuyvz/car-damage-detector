@@ -30,3 +30,7 @@ data/damage_labels*/
 project_audit.*
 project_context.txt
 project_report.py
+# Faz 2: veri ve bolme listesi Git'e girmez, DVC takip eder
+data/final_test/
+data/metadata.csv
+reports/phase3/shap_values.npy

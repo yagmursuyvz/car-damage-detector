@@ -1,0 +1,86 @@
+{
+  "total_samples": 22,
+  "roc_auc": 0.65,
+  "thresholds": [
+    {
+      "threshold": 0.3,
+      "recall": 1.0,
+      "precision": 0.5454545454545454,
+      "f1": 0.7058823529411765,
+      "accuracy": 0.5454545454545454,
+      "tn": 0,
+      "fp": 10,
+      "fn": 0,
+      "tp": 12
+    },
+    {
+      "threshold": 0.4,
+      "recall": 1.0,
+      "precision": 0.5454545454545454,
+      "f1": 0.7058823529411765,
+      "accuracy": 0.5454545454545454,
+      "tn": 0,
+      "fp": 10,
+      "fn": 0,
+      "tp": 12
+    },
+    {
+      "threshold": 0.5,
+      "recall": 1.0,
+      "precision": 0.5454545454545454,
+      "f1": 0.7058823529411765,
+      "accuracy": 0.5454545454545454,
+      "tn": 0,
+      "fp": 10,
+      "fn": 0,
+      "tp": 12
+    },
+    {
+      "threshold": 0.6,
+      "recall": 1.0,
+      "precision": 0.5454545454545454,
+      "f1": 0.7058823529411765,
+      "accuracy": 0.5454545454545454,
+      "tn": 0,
+      "fp": 10,
+      "fn": 0,
+      "tp": 12
+    },
+    {
+      "threshold": 0.7,
+      "recall": 1.0,
+      "precision": 0.5454545454545454,
+      "f1": 0.7058823529411765,
+      "accuracy": 0.5454545454545454,
+      "tn": 0,
+      "fp": 10,
+      "fn": 0,
+      "tp": 12
+    }
+  ],
+  "uncertain_band": [
+    0.35,
+    0.65
+  ],
+  "uncertain_count": 0,
+  "uncertain_ratio": 0.0,
+  "certain_accuracy": 0.5454545454545454,
+  "by_source": {
+    "cardd": {
+      "count": 10,
+      "mean_prob_ai": 0.999670147895813,
+      "ai_flagged_at_0_5": 10
+    },
+    "chatgpt": {
+      "count": 4,
+      "mean_prob_ai": 1.0,
+      "ai_flagged_at_0_5": 4
+    },
+    "gemini": {
+      "count": 8,
+      "mean_prob_ai": 1.0,
+      "ai_flagged_at_0_5": 8
+    }
+  },
+  "error_count_at_0_5": 10
+}
