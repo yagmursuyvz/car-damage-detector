@@ -1,0 +1,25 @@
+{
+  "model": "resnet18",
+  "run_id": "73744160b09c48acae6a09e75b3d66e9",
+  "split": "test.csv",
+  "threshold": 0.4947,
+  "roc_auc": 0.9977777777777778,
+  "accuracy": 0.975,
+  "precision_ai": 1.0,
+  "recall_ai": 0.95,
+  "f1_ai": 0.9743589743589743,
+  "confusion_matrix": [
+    [
+      60,
+      0
+    ],
+    [
+      3,
+      57
+    ]
+  ],
+  "tp": 57,
+  "tn": 60,
+  "fp": 0,
+  "fn": 3
+}
