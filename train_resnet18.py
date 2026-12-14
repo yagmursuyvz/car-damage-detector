@@ -6,8 +6,12 @@ import mlflow
 import torch
 from PIL import Image
 from sklearn.metrics import (
-    accuracy_score, confusion_matrix, f1_score,
-    precision_score, recall_score, roc_auc_score,
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
 )
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
@@ -75,8 +79,7 @@ def main():
     if any(r["md5"].strip().lower() in train_hashes for r in val.rows):
         raise ValueError("Train ve val arasında aynı MD5 var; eğitim durduruldu.")
 
-    print(f"Cihaz: {device} | Eğitim: {len(train)} | Doğrulama: {len(val)}",
-          flush=True)
+    print(f"Cihaz: {device} | Eğitim: {len(train)} | Doğrulama: {len(val)}", flush=True)
     train_dl = DataLoader(train, batch_size=BATCH, shuffle=True)
     val_dl = DataLoader(val, batch_size=BATCH, shuffle=False)
 
@@ -85,23 +88,34 @@ def main():
     model.layer4.requires_grad_(True)
     model.fc = nn.Linear(model.fc.in_features, 2)
     model.to(device)
-    optimizer = torch.optim.AdamW([
-        {"params": model.layer4.parameters(), "lr": 0.0001},
-        {"params": model.fc.parameters(), "lr": 0.001},
-    ])
+    optimizer = torch.optim.AdamW(
+        [
+            {"params": model.layer4.parameters(), "lr": 0.0001},
+            {"params": model.fc.parameters(), "lr": 0.001},
+        ]
+    )
     loss_fn = nn.CrossEntropyLoss()
 
     mlflow.set_experiment("yagmursu/resnet18")
     with mlflow.start_run(run_name="resnet18-layer4-finetune") as run:
         out = ROOT / "artifacts" / "resnet18" / run.info.run_id
         out.mkdir(parents=True, exist_ok=True)
-        mlflow.log_params({
-            "weights": weights.name, "trainable": "layer4+fc",
-            "epochs": EPOCHS, "batch_size": BATCH, "seed": SEED,
-            "lr_layer4": 0.0001, "lr_fc": 0.001, "threshold": 0.50,
-            "train_count": len(train), "val_count": len(val),
-            "selection": "highest_val_roc_auc", "device": str(device),
-        })
+        mlflow.log_params(
+            {
+                "weights": weights.name,
+                "trainable": "layer4+fc",
+                "epochs": EPOCHS,
+                "batch_size": BATCH,
+                "seed": SEED,
+                "lr_layer4": 0.0001,
+                "lr_fc": 0.001,
+                "threshold": 0.50,
+                "train_count": len(train),
+                "val_count": len(val),
+                "selection": "highest_val_roc_auc",
+                "device": str(device),
+            }
+        )
         best_auc = -1.0
         for epoch in range(1, EPOCHS + 1):
             # Donmuş katmanların BatchNorm istatistikleri de sabit kalsın.
@@ -115,19 +129,24 @@ def main():
                 optimizer.step()
 
             metrics, matrix, scores = validate(model, val_dl, device)
-            mlflow.log_metrics({f"val_{k}": v for k, v in metrics.items()},
-                               step=epoch)
-            print(f"Tur {epoch}/{EPOCHS} | ROC-AUC: {metrics['roc_auc']:.4f}"
-                  f" | AI recall: {metrics['recall_ai']:.4f}", flush=True)
+            mlflow.log_metrics({f"val_{k}": v for k, v in metrics.items()}, step=epoch)
+            print(
+                f"Tur {epoch}/{EPOCHS} | ROC-AUC: {metrics['roc_auc']:.4f}"
+                f" | AI recall: {metrics['recall_ai']:.4f}",
+                flush=True,
+            )
 
             if metrics["roc_auc"] > best_auc:
                 best_auc = metrics["roc_auc"]
-                best = {"epoch": epoch, "threshold": 0.50, **metrics,
-                        "label_order": ["real", "ai"], "matrix": matrix}
+                best = {
+                    "epoch": epoch,
+                    "threshold": 0.50,
+                    **metrics,
+                    "label_order": ["real", "ai"],
+                    "matrix": matrix,
+                }
                 torch.save(model.state_dict(), out / "best_resnet18.pt")
-                with (out / "val_scores.csv").open(
-                    "w", newline="", encoding="utf-8"
-                ) as f:
+                with (out / "val_scores.csv").open("w", newline="", encoding="utf-8") as f:
                     writer = csv.writer(f)
                     writer.writerow(["file", "label", "p_ai"])
                     for row, score in zip(val.rows, scores):

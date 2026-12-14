@@ -58,9 +58,7 @@ def main():
         print("-" * 45)
 
     if not has_leakage:
-        print(
-            "\nSONUC: Hicbir kume arasinda dosya yolu, isim veya icerik cakismasi YOK."
-        )
+        print("\nSONUC: Hicbir kume arasinda dosya yolu, isim veya icerik cakismasi YOK.")
     else:
         print("\nUYARI: Yukaridaki kumeler arasinda veri sizintisi tespit edildi!")
 

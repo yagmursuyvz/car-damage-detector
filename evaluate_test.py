@@ -1,22 +1,21 @@
-import glob
 import os
-import pandas as pd
+
 import numpy as np
+import pandas as pd
 from sklearn.metrics import (
+    accuracy_score,
     confusion_matrix,
-    roc_auc_score,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score,
-    accuracy_score,
-    classification_report,
+    roc_auc_score,
 )
 
 # Secilen model klasoru ve val setinden kilitlenen esik
 MODEL_DIR = os.path.join("artifacts", "resnet18", "73744160b09c48acae6a09e75b3d66e9")
 LOCKED_THRESHOLD = 0.4947
 
-print(f"=== FINAL TEST DEGERLENDIRMESI: resnet18 ===")
+print("=== FINAL TEST DEGERLENDIRMESI: resnet18 ===")
 print(f"Klasor           : {MODEL_DIR}")
 print(f"Kilitlenen Esik  : {LOCKED_THRESHOLD}\n")
 
@@ -33,8 +32,12 @@ test_csvs = [f for f in all_files if "test" in f.lower() and f.endswith(".csv")]
 
 if not test_csvs:
     print("UYARI: Hazir 'test_scores.csv' bulunamadi.")
-    print("Klasordeki model agirlik dosyasi (.pt / .pth) ile test seti uzerinde tahmin almaniz gerekiyor.")
-    print("Eger test tahmini ureten scriptinizin adini veya klasor yapisini paylasirsaniz o kodu da hazirlayabilirim.")
+    print(
+        "Klasordeki model agirlik dosyasi (.pt / .pth) ile test seti uzerinde tahmin almaniz gerekiyor."
+    )
+    print(
+        "Eger test tahmini ureten scriptinizin adini veya klasor yapisini paylasirsaniz o kodu da hazirlayabilirim."
+    )
     raise SystemExit(0)
 
 test_csv_path = os.path.join(MODEL_DIR, test_csvs[0])
@@ -53,7 +56,12 @@ if true_col is None or prob_col is None:
 
 y_true = df[true_col].values
 if y_true.dtype == object or isinstance(y_true[0], str):
-    y_true = np.array([1 if str(v).lower() in ["1", "ai", "fake", "synthetic", "yes", "true"] else 0 for v in y_true])
+    y_true = np.array(
+        [
+            1 if str(v).lower() in ["1", "ai", "fake", "synthetic", "yes", "true"] else 0
+            for v in y_true
+        ]
+    )
 else:
     y_true = y_true.astype(int)
 
@@ -82,7 +90,9 @@ print(f"  Dogru Gercek (TN) : {tn} / {tn + fp}  (Yanlis Alarm [FP]: {fp})")
 print("-" * 45)
 
 # Hatali tahmin edilen dosyalari listele (varsa)
-file_col = next((df.columns[cols.index(c)] for c in ["file", "filename", "path", "image"] if c in cols), None)
+file_col = next(
+    (df.columns[cols.index(c)] for c in ["file", "filename", "path", "image"] if c in cols), None
+)
 if file_col is not None:
     df["pred"] = y_pred
     df["true_num"] = y_true
@@ -91,4 +101,6 @@ if file_col is not None:
     for _, row in errors.iterrows():
         gercek = "AI" if row["true_num"] == 1 else "Gercek"
         tahmin = "AI" if row["pred"] == 1 else "Gercek"
-        print(f"  - {row[file_col]} | Gercek: {gercek} -> Tahmin: {tahmin} (p_ai={row[prob_col]:.4f})")
+        print(
+            f"  - {row[file_col]} | Gercek: {gercek} -> Tahmin: {tahmin} (p_ai={row[prob_col]:.4f})"
+        )

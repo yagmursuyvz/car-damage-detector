@@ -7,8 +7,12 @@ import numpy as np
 from PIL import Image
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
-    accuracy_score, confusion_matrix, f1_score,
-    precision_score, recall_score, roc_auc_score,
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
 )
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -64,11 +68,16 @@ def main():
             "roc_auc": roc_auc_score(y_val, score),
         }
         matrix = confusion_matrix(y_val, pred, labels=[0, 1]).tolist()
-        mlflow.log_params({"threshold": 0.50, "bins_per_channel": 16,
-                           "train_count": len(y_train), "val_count": len(y_val)})
+        mlflow.log_params(
+            {
+                "threshold": 0.50,
+                "bins_per_channel": 16,
+                "train_count": len(y_train),
+                "val_count": len(y_val),
+            }
+        )
         mlflow.log_metrics(metrics)
-        mlflow.log_dict({"label_order": ["real", "ai"], "matrix": matrix},
-                        "confusion_matrix.json")
+        mlflow.log_dict({"label_order": ["real", "ai"], "matrix": matrix}, "confusion_matrix.json")
         print("\nDoğrulama sonuçları (val):")
         print(json.dumps(metrics, indent=2))
         print("Karışıklık matrisi (satır=gerçek, sütun=tahmin; sıra=real, ai):")
