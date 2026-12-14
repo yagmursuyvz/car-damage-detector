@@ -239,3 +239,7 @@ data/real/*
 # test generator and rejected images (tracked with DVC later or not at all)
 data/test_generator/
 data/ai_review/
+
+# Faz 2: veri ve bolme listesi Git'e girmez, DVC takip eder
+data/final_test/
+data/metadata.csv
