@@ -1,0 +1,5 @@
+outs:
+- md5: 129b70cd9ee0b168fa05076f2bbf3c76
+  size: 110668
+  hash: md5
+  path: metadata.csv

@@ -1,0 +1,6 @@
+outs:
+- md5: 85f1e8fe0d8d71d58ef77b32bf5db61a.dir
+  size: 15139863
+  nfiles: 598
+  hash: md5
+  path: final_test

@@ -1,0 +1,6 @@
+outs:
+- md5: e2b471467e130ac8fe8322b30a6618a2.dir
+  size: 7252905
+  nfiles: 300
+  hash: md5
+  path: real
