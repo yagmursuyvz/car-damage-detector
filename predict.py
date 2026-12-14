@@ -8,11 +8,7 @@ from torchvision.models import ResNet18_Weights, resnet18
 
 ROOT = Path(__file__).resolve().parent
 WEIGHTS_PATH = (
-    ROOT
-    / "artifacts"
-    / "resnet18"
-    / "73744160b09c48acae6a09e75b3d66e9"
-    / "best_resnet18.pt"
+    ROOT / "artifacts" / "resnet18" / "73744160b09c48acae6a09e75b3d66e9" / "best_resnet18.pt"
 )
 LOCKED_THRESHOLD = 0.4947
 
@@ -30,9 +26,7 @@ def predict_image(image_path_str: str):
 
     model = resnet18(weights=None)
     model.fc = nn.Linear(model.fc.in_features, 2)
-    model.load_state_dict(
-        torch.load(WEIGHTS_PATH, map_location=device, weights_only=True)
-    )
+    model.load_state_dict(torch.load(WEIGHTS_PATH, map_location=device, weights_only=True))
     model.to(device)
     model.eval()
 

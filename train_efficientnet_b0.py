@@ -22,8 +22,7 @@ def main():
     if any(r["md5"].strip().lower() in train_hashes for r in val.rows):
         raise ValueError("Train ve val arasında aynı MD5 var; eğitim durduruldu.")
 
-    print(f"Cihaz: {device} | Eğitim: {len(train)} | Doğrulama: {len(val)}",
-          flush=True)
+    print(f"Cihaz: {device} | Eğitim: {len(train)} | Doğrulama: {len(val)}", flush=True)
     train_dl = DataLoader(train, batch_size=BATCH, shuffle=True)
     val_dl = DataLoader(val, batch_size=BATCH, shuffle=False)
 
@@ -36,24 +35,34 @@ def main():
     model.classifier[-1] = nn.Linear(model.classifier[-1].in_features, 2)
     model.to(device)
 
-    optimizer = torch.optim.AdamW([
-        {"params": last_blocks.parameters(), "lr": 0.0001},
-        {"params": model.classifier.parameters(), "lr": 0.001},
-    ])
+    optimizer = torch.optim.AdamW(
+        [
+            {"params": last_blocks.parameters(), "lr": 0.0001},
+            {"params": model.classifier.parameters(), "lr": 0.001},
+        ]
+    )
     loss_fn = nn.CrossEntropyLoss()
 
     mlflow.set_experiment("yagmursu/efficientnet_b0")
     with mlflow.start_run(run_name="efficientnet-b0-finetune") as run:
         out = ROOT / "artifacts" / "efficientnet_b0" / run.info.run_id
         out.mkdir(parents=True, exist_ok=True)
-        mlflow.log_params({
-            "weights": weights.name, "trainable": "features[-2:]+classifier",
-            "epochs": EPOCHS, "batch_size": BATCH, "seed": SEED,
-            "lr_features": 0.0001, "lr_classifier": 0.001,
-            "train_count": len(train), "val_count": len(val),
-            "threshold": 0.50, "selection": "highest_val_roc_auc",
-            "device": str(device),
-        })
+        mlflow.log_params(
+            {
+                "weights": weights.name,
+                "trainable": "features[-2:]+classifier",
+                "epochs": EPOCHS,
+                "batch_size": BATCH,
+                "seed": SEED,
+                "lr_features": 0.0001,
+                "lr_classifier": 0.001,
+                "train_count": len(train),
+                "val_count": len(val),
+                "threshold": 0.50,
+                "selection": "highest_val_roc_auc",
+                "device": str(device),
+            }
+        )
 
         best_auc = -1.0
         for epoch in range(1, EPOCHS + 1):
@@ -69,23 +78,27 @@ def main():
                 optimizer.step()
 
             metrics, matrix, scores = validate(model, val_dl, device)
-            mlflow.log_metrics({f"val_{k}": v for k, v in metrics.items()},
-                               step=epoch)
-            print(f"Tur {epoch}/{EPOCHS} | ROC-AUC: {metrics['roc_auc']:.4f}"
-                  f" | AI recall: {metrics['recall_ai']:.4f}"
-                  f" | Kaçan AI: {matrix[1][0]} | Yanlış alarm: {matrix[0][1]}",
-                  flush=True)
+            mlflow.log_metrics({f"val_{k}": v for k, v in metrics.items()}, step=epoch)
+            print(
+                f"Tur {epoch}/{EPOCHS} | ROC-AUC: {metrics['roc_auc']:.4f}"
+                f" | AI recall: {metrics['recall_ai']:.4f}"
+                f" | Kaçan AI: {matrix[1][0]} | Yanlış alarm: {matrix[0][1]}",
+                flush=True,
+            )
 
             if metrics["roc_auc"] > best_auc:
                 best_auc = metrics["roc_auc"]
-                best = {"epoch": epoch, "threshold": 0.50, **metrics,
-                        "label_order": ["real", "ai"], "matrix": matrix}
+                best = {
+                    "epoch": epoch,
+                    "threshold": 0.50,
+                    **metrics,
+                    "label_order": ["real", "ai"],
+                    "matrix": matrix,
+                }
                 torch.save(model.state_dict(), out / "best_efficientnet_b0.pt")
 
                 # Nihai eşik seçimini daha sonra bu skorlarla yapabiliriz.
-                with (out / "val_scores.csv").open(
-                    "w", newline="", encoding="utf-8"
-                ) as f:
+                with (out / "val_scores.csv").open("w", newline="", encoding="utf-8") as f:
                     writer = csv.writer(f)
                     writer.writerow(["file", "label", "p_ai"])
                     for row, score in zip(val.rows, scores):
