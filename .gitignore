@@ -8,3 +8,25 @@ data/*.zip
 data/raw/
 data/processed/
 data/test_generator/
+
+# Yerel görüntüler ve etiketlenmiş veri
+/data/real/
+/data/ai/
+/data/damage_labels/
+/data/damage_labels_corrected_*/
+
+# Model ağırlıkları ve deney çıktıları
+/artifacts/
+/mlruns/
+
+# Yerel rapor ve bağlam dosyaları
+/project_report.txt
+/project_context.txt
+# model files and generated reports (never commit)
+*.pt
+*.pth
+*.onnx
+data/damage_labels*/
+project_audit.*
+project_context.txt
+project_report.py
