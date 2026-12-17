@@ -7,7 +7,7 @@ from pathlib import Path
 
 import great_expectations as gx
 import pandas as pd
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 DATA_DIR = Path("data/damage_labels")
 SPLITS = ["train", "val", "test"]
@@ -42,7 +42,7 @@ def collect_metadata() -> tuple[pd.DataFrame, list[dict]]:
                         img.verify()
                     with Image.open(fp) as img:
                         width, height = img.size
-                except Exception:
+                except (OSError, UnidentifiedImageError):
                     is_valid = False
 
                 md5 = file_md5(fp) if is_valid else ""
@@ -140,3 +140,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

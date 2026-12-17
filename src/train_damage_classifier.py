@@ -8,8 +8,8 @@ from pathlib import Path
 import mlflow
 import numpy as np
 import torch
-import torch.nn as nn
 from sklearn.metrics import classification_report, confusion_matrix, f1_score
+from torch import nn
 from torch.utils.data import DataLoader
 from torchvision import datasets, models, transforms
 from torchvision.models import (

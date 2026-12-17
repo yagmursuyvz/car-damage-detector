@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 
 import torch
-import torch.nn as nn
-from torchvision import datasets, models, transforms
+from torch import nn
 from torch.utils.data import DataLoader
+from torchvision import datasets, models, transforms
 
 DATA_DIR = Path("data/damage_labels")
 MODEL_PATH = Path("artifacts/damage_classifier_efficientnet_b0_best.pt")
