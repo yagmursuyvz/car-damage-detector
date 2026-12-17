@@ -2,4 +2,4 @@
     remote = minio
 ['remote "minio"']
     url = s3://dvc
-    endpointurl = http://localhost:9000
+    endpointurl = http://100.88.213.63:9000

@@ -1,0 +1,6 @@
+outs:
+- md5: bfb9715c281e0589f55953e0faeeaf4b.dir
+  size: 7252905
+  nfiles: 300
+  hash: md5
+  path: damage_labels

@@ -1,0 +1,35 @@
+{
+  "success": true,
+  "results": [
+    {
+      "expectation": "expect_column_values_to_be_in_set",
+      "column": "split",
+      "success": true
+    },
+    {
+      "expectation": "expect_column_values_to_be_in_set",
+      "column": "label",
+      "success": true
+    },
+    {
+      "expectation": "expect_column_values_to_be_in_set",
+      "column": "ext",
+      "success": true
+    },
+    {
+      "expectation": "expect_column_values_to_be_in_set",
+      "column": "is_valid_image",
+      "success": true
+    },
+    {
+      "expectation": "expect_column_values_to_be_in_set",
+      "column": "has_cross_split_leak",
+      "success": true
+    },
+    {
+      "expectation": "expect_column_values_to_not_be_null",
+      "column": "md5",
+      "success": true
+    }
+  ]
+}
