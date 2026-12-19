@@ -1,0 +1,14 @@
+{
+  "model_name": "efficientnet_b0",
+  "model_path": "models/damage_classifier_efficientnet_b0_best.pt",
+  "classes": ["broken-glass", "part-damage", "scratch", "wheel-damage"],
+  "confidence_threshold": 0.85,
+  "uncertain_label": "uncertain_manual_review",
+  "metrics": {
+    "val_acc": 0.9833,
+    "test_acc": 0.9667,
+    "test_macro_f1": 0.9652,
+    "val_acc_at_threshold": 1.0,
+    "test_acc_at_threshold": 0.9828
+  }
+}

@@ -1,0 +1,120 @@
+file,original_name,set,label,generator,split,orig_w,orig_h,resolved_path,md5,split_60_20_20
+real/test/real_cardd_dev_0103.jpg,001847.jpg,development,real,cardd,test,1000,667,data/real/test/real_cardd_dev_0103.jpg,1a8bbb4d2ddb527af5fdc148ef3524e3,val
+ai/train/ai_chatgpt_dev_0147.jpg,ask-chat-image   (126).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0147.jpg,e04609830a2b17e1501a61a0604ef9b0,val
+ai/test/ai_chatgpt_dev_0033.jpg,ask-chat-image   (50).png,development,ai,chatgpt,test,1376,768,data/ai/test/ai_chatgpt_dev_0033.jpg,d610916cd7f200a657c09f552eb32ae5,val
+real/train/real_cardd_dev_0281.jpg,000463.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0281.jpg,8c4afe54309f0a395e8cdf11129aeeed,val
+ai/train/ai_chatgpt_dev_0131.jpg,ask-chat-image   (128).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0131.jpg,205ed60a59b4ec62745595ede7991d3b,val
+real/test/real_cardd_dev_0066.jpg,002176.jpg,development,real,cardd,test,885,1000,data/real/test/real_cardd_dev_0066.jpg,3c1f22a23e8225b861f68bff000c6fd2,val
+ai/train/ai_gemini_dev_0126.jpg,gemini_0082.jpg,development,ai,gemini,train,1408,768,data/ai/train/ai_gemini_dev_0126.jpg,c05f50865e360eaef5d1ca37e722785d,val
+ai/val/ai_gemini_dev_0021.jpg,gemini_0059.jpg,development,ai,gemini,val,1152,864,data/ai/val/ai_gemini_dev_0021.jpg,7ac76fa5e1f90084fa6e2ed3c786a093,val
+real/train/real_cardd_dev_0174.jpg,003895.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0174.jpg,de3bf0bb05c987ad3e2733b6a42a0883,val
+real/train/real_cardd_dev_0159.jpg,000752.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0159.jpg,cd320afd9b894ccaccd3ea8cdaa1c522,val
+real/train/real_cardd_dev_0294.jpg,002177.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0294.jpg,1fbda299a9609f9c44ebad04b72d1709,val
+real/test/real_cardd_dev_0064.jpg,001992.jpg,development,real,cardd,test,1000,667,data/real/test/real_cardd_dev_0064.jpg,2734807c8a8aedc46de77ca515aea7a9,val
+real/val/real_cardd_dev_0015.jpg,001265.jpg,development,real,cardd,val,1000,563,data/real/val/real_cardd_dev_0015.jpg,3385688845fb6da57bf9684d7803561d,val
+real/train/real_cardd_dev_0241.jpg,001983.jpg,development,real,cardd,train,1000,685,data/real/train/real_cardd_dev_0241.jpg,fd22bc9b8f3b578577dd8b56671cde88,val
+ai/train/ai_chatgpt_dev_0133.jpg,ask-chat-image   (109).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0133.jpg,4f274e8b35ad3ce5d6cf7d73da5b48a0,val
+real/test/real_cardd_dev_0097.jpg,001970.jpg,development,real,cardd,test,1000,658,data/real/test/real_cardd_dev_0097.jpg,ccdef1863868ab95b71e78e64e7c5757,val
+real/train/real_cardd_dev_0123.jpg,001634.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0123.jpg,c3be734e592e078ec8e47a1ca59e327d,val
+real/train/real_cardd_dev_0161.jpg,000467.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0161.jpg,d9b02f94f1111565d8278131c181da5b,val
+ai/train/ai_gemini_dev_0109.jpg,gemini_0047.jpg,development,ai,gemini,train,1152,864,data/ai/train/ai_gemini_dev_0109.jpg,9bc2cd0b2458eca49fcf1283f3e49d9d,val
+real/train/real_cardd_dev_0284.jpg,001100.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0284.jpg,bbd94f35889ad9294ec7a8f592318596,val
+ai/train/ai_chatgpt_dev_0085.jpg,ask-chat-image   (135).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0085.jpg,454f0ed389d00b083f481817c9cdf5ff,val
+real/test/real_cardd_dev_0096.jpg,003055.jpg,development,real,cardd,test,1000,668,data/real/test/real_cardd_dev_0096.jpg,639608c30399a8c28e47cd0d3b330881,val
+ai/train/ai_chatgpt_dev_0119.jpg,ask-chat-image   (95).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0119.jpg,0c9ea93b11a1962027cfff861c2523f0,val
+real/train/real_cardd_dev_0204.jpg,002144.jpg,development,real,cardd,train,1000,750,data/real/train/real_cardd_dev_0204.jpg,894d285d184dc5f7c1ad85cf29e51733,val
+ai/val/ai_gemini_dev_0009.jpg,gemini_0012.jpg,development,ai,gemini,val,864,1152,data/ai/val/ai_gemini_dev_0009.jpg,25d8814346f6cd2febe38396ea3e1394,val
+real/train/real_cardd_dev_0221.jpg,002053.jpg,development,real,cardd,train,1000,750,data/real/train/real_cardd_dev_0221.jpg,9f07249789dbdedb69db98ecf3f51e9c,val
+ai/train/ai_gemini_dev_0101.jpg,gemini_0011.jpg,development,ai,gemini,train,864,1152,data/ai/train/ai_gemini_dev_0101.jpg,be5949af0fd25186094d0ee7756f829e,val
+ai/train/ai_gemini_dev_0088.jpg,gemini_0117.jpg,development,ai,gemini,train,1152,864,data/ai/train/ai_gemini_dev_0088.jpg,4b197315b042212c66ae3bb9cf12bc37,val
+real/val/real_cardd_dev_0006.jpg,002234.jpg,development,real,cardd,val,1000,751,data/real/val/real_cardd_dev_0006.jpg,d10bd7e67bcc50bc08cebdd51e38939d,val
+ai/train/ai_chatgpt_dev_0146.jpg,ask-chat-image   (104).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0146.jpg,103352aa9c8fbde647d8a64926dd53a5,val
+real/train/real_cardd_dev_0197.jpg,002067.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0197.jpg,6e063b5533a1373850eefe2b19dfe77e,val
+ai/train/ai_chatgpt_dev_0074.jpg,ask-chat-image   (46).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0074.jpg,2b067bae8d0cc27cc5132b23e9df677e,val
+ai/train/ai_chatgpt_dev_0079.jpg,ask-chat-image   (86).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0079.jpg,7a0f2eb3aba740f147f466c913f01c4f,val
+ai/train/ai_gemini_dev_0105.jpg,gemini_0031.jpg,development,ai,gemini,train,1408,768,data/ai/train/ai_gemini_dev_0105.jpg,3193f300ccee18b07de831a91e2f98c0,val
+ai/val/ai_chatgpt_dev_0017.jpg,ask-chat-image   (56).png,development,ai,chatgpt,val,1376,768,data/ai/val/ai_chatgpt_dev_0017.jpg,0362179d830d622b2240d054b626d695,val
+real/test/real_cardd_dev_0109.jpg,001342.jpg,development,real,cardd,test,1000,667,data/real/test/real_cardd_dev_0109.jpg,dd6687fcdd96f18850f3b53b7be11172,val
+ai/train/ai_gemini_dev_0082.jpg,gemini_0107.jpg,development,ai,gemini,train,1408,768,data/ai/train/ai_gemini_dev_0082.jpg,675ce7d6708c0e279c8e0e3496d3c524,val
+ai/train/ai_chatgpt_dev_0142.jpg,ask-chat-image   (141).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0142.jpg,dfc1a6bd2b3e9748a97a050961cd79de,val
+real/test/real_cardd_dev_0093.jpg,002165.jpg,development,real,cardd,test,1000,750,data/real/test/real_cardd_dev_0093.jpg,a75230a268f1d9a5bb23adf7ed0315ae,val
+real/train/real_cardd_dev_0248.jpg,003170.jpg,development,real,cardd,train,1000,750,data/real/train/real_cardd_dev_0248.jpg,626ca27314cd3357677e54c7d4f05dbc,val
+ai/test/ai_chatgpt_dev_0048.jpg,ask-chat-image   (4).png,development,ai,chatgpt,test,1376,768,data/ai/test/ai_chatgpt_dev_0048.jpg,41435ac8b4f05f1bcf3e94cd95b9c8f7,val
+real/train/real_cardd_dev_0246.jpg,002149.jpg,development,real,cardd,train,1000,750,data/real/train/real_cardd_dev_0246.jpg,f7890a1460cf8461d3b14808def044ae,val
+ai/test/ai_chatgpt_dev_0052.jpg,ask-chat-image   (28).png,development,ai,chatgpt,test,1376,768,data/ai/test/ai_chatgpt_dev_0052.jpg,466186dd3fc027cffcbd33b93febb5d9,val
+ai/train/ai_chatgpt_dev_0081.jpg,ask-chat-image   (106).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0081.jpg,73bbcc36e6940aad619769b9f83f211e,val
+ai/train/ai_gemini_dev_0081.jpg,gemini_0052.jpg,development,ai,gemini,train,864,1152,data/ai/train/ai_gemini_dev_0081.jpg,42e3894d2f63f9edc656c6db7b30de40,val
+ai/train/ai_chatgpt_dev_0134.jpg,ask-chat-image   (101).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0134.jpg,fd130a339dfb60c53039223191407195,val
+real/test/real_cardd_dev_0082.jpg,003057.jpg,development,real,cardd,test,1000,668,data/real/test/real_cardd_dev_0082.jpg,c49f732c427ada05525ca04d827f2a23,val
+real/train/real_cardd_dev_0233.jpg,003081.jpg,development,real,cardd,train,667,1000,data/real/train/real_cardd_dev_0233.jpg,f6ff5d4511c61faf324ffc2b9b48b97f,val
+ai/val/ai_gemini_dev_0019.jpg,gemini_0006.jpg,development,ai,gemini,val,864,1152,data/ai/val/ai_gemini_dev_0019.jpg,5c7b104b7f2a5e79c929bdcdc56817d8,val
+real/test/real_cardd_dev_0098.jpg,001197.jpg,development,real,cardd,test,1000,924,data/real/test/real_cardd_dev_0098.jpg,29ff1511b3e0c8cc7df8d8a36d2ebb4d,val
+ai/train/ai_gemini_dev_0092.jpg,gemini_0061.jpg,development,ai,gemini,train,1152,864,data/ai/train/ai_gemini_dev_0092.jpg,c5641c5d0beefaef328b5e933b093571,val
+real/train/real_cardd_dev_0202.jpg,000588.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0202.jpg,10a240cf0759ae436303b05320ce9388,val
+ai/train/ai_gemini_dev_0141.jpg,gemini_0069.jpg,development,ai,gemini,train,1408,768,data/ai/train/ai_gemini_dev_0141.jpg,856927446c0c9dc7baaf4efcd8acf5e4,val
+ai/train/ai_gemini_dev_0114.jpg,gemini_0129.jpg,development,ai,gemini,train,1152,864,data/ai/train/ai_gemini_dev_0114.jpg,d1d00f8d34c3547441e1d331f8954738,val
+ai/train/ai_chatgpt_dev_0089.jpg,ask-chat-image   (112).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0089.jpg,2a971229c1fa2d87480403e3d1ffbade,val
+ai/train/ai_chatgpt_dev_0120.jpg,ask-chat-image   (99).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0120.jpg,648d0dc53e32f2a4ab12c5423ee47b72,val
+real/val/real_cardd_dev_0031.jpg,000675.jpg,development,real,cardd,val,1000,670,data/real/val/real_cardd_dev_0031.jpg,495544c5b9f537662319de9a1a62f09d,val
+real/train/real_cardd_dev_0215.jpg,003067.jpg,development,real,cardd,train,1000,650,data/real/train/real_cardd_dev_0215.jpg,0320992eaa28d297d3e423caec21ceae,val
+ai/train/ai_chatgpt_dev_0118.jpg,ask-chat-image   (91).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0118.jpg,e88d76e30d21aab96983ca48897ee9cc,val
+real/train/real_cardd_dev_0127.jpg,002637.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0127.jpg,209d5a3276e32ba1143d4c2a5ea267c7,val
+ai/train/ai_gemini_dev_0100.jpg,gemini_0102.jpg,development,ai,gemini,train,1408,768,data/ai/train/ai_gemini_dev_0100.jpg,09e762c02b24fbdf9cda278034e7e794,val
+real/test/real_cardd_dev_0078.jpg,002074.jpg,development,real,cardd,test,1000,667,data/real/test/real_cardd_dev_0078.jpg,e3a5af5dc5cdbe75984e08021ba3d14d,val
+real/train/real_cardd_dev_0210.jpg,002019.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0210.jpg,a8102c7a99fa16889eb38c1368b6c5cb,val
+real/test/real_cardd_dev_0087.jpg,000006.jpg,development,real,cardd,test,1000,667,data/real/test/real_cardd_dev_0087.jpg,b7454698fdee4035bd834dbc52eb3668,val
+ai/val/ai_gemini_dev_0025.jpg,gemini_0090.jpg,development,ai,gemini,val,1152,864,data/ai/val/ai_gemini_dev_0025.jpg,6eba0cfdb50d81bd0171432b42c69431,val
+real/train/real_cardd_dev_0230.jpg,000374.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0230.jpg,aa7df17baed2771c6c7e61ca645a51c0,val
+real/val/real_cardd_dev_0024.jpg,003150.jpg,development,real,cardd,val,1000,667,data/real/val/real_cardd_dev_0024.jpg,8fc30dbf7d64feadc435c8a8f63b19a4,val
+real/train/real_cardd_dev_0185.jpg,001089.jpg,development,real,cardd,train,1000,652,data/real/train/real_cardd_dev_0185.jpg,9e26b9bb6b154fd6aae331a57a2f635e,val
+ai/test/ai_gemini_dev_0054.jpg,gemini_0075.jpg,development,ai,gemini,test,1408,768,data/ai/test/ai_gemini_dev_0054.jpg,6aa4af701938f61bea57efcc218cbe61,val
+ai/train/ai_chatgpt_dev_0068.jpg,ask-chat-image   (147).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0068.jpg,c27da2b6841b327b4e35a5e2087d17ed,val
+real/val/real_cardd_dev_0044.jpg,000599.jpg,development,real,cardd,val,1000,667,data/real/val/real_cardd_dev_0044.jpg,22f659b102f09101cfd65592ae01d291,val
+real/val/real_cardd_dev_0008.jpg,001458.jpg,development,real,cardd,val,1000,751,data/real/val/real_cardd_dev_0008.jpg,6cc46fc32614954afca93fb87491fe67,val
+real/train/real_cardd_dev_0268.jpg,000529.jpg,development,real,cardd,train,666,1000,data/real/train/real_cardd_dev_0268.jpg,09a3034db1543536ea4dc9fda593939d,val
+real/train/real_cardd_dev_0293.jpg,001828.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0293.jpg,0d1652fd03786f530769c5e18fba7110,val
+ai/train/ai_chatgpt_dev_0094.jpg,ask-chat-image   (83).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0094.jpg,5d2e177b1154597c7f8aa44b3a5cb125,val
+ai/train/ai_gemini_dev_0147.jpg,gemini_0137.jpg,development,ai,gemini,train,1152,864,data/ai/train/ai_gemini_dev_0147.jpg,3cd60ce7aef6d0f7815082ab569f12d3,val
+ai/val/ai_gemini_dev_0020.jpg,gemini_0053.jpg,development,ai,gemini,val,1408,768,data/ai/val/ai_gemini_dev_0020.jpg,c2a8947b09035614ff3d68801325f2e9,val
+real/test/real_cardd_dev_0106.jpg,002052.jpg,development,real,cardd,test,1000,818,data/real/test/real_cardd_dev_0106.jpg,a34790bed794b83d2fc846328398db36,val
+ai/val/ai_chatgpt_dev_0001.jpg,ask-chat-image   (121).png,development,ai,chatgpt,val,1376,768,data/ai/val/ai_chatgpt_dev_0001.jpg,be7f7564087192709e37a70c4d1604ac,val
+ai/train/ai_gemini_dev_0133.jpg,gemini_0068.jpg,development,ai,gemini,train,1152,864,data/ai/train/ai_gemini_dev_0133.jpg,5da6ee9315e64e868b1b24713fdd5d53,val
+real/test/real_cardd_dev_0077.jpg,003162.jpg,development,real,cardd,test,1000,667,data/real/test/real_cardd_dev_0077.jpg,2b1cdbfabec1d9945871c3f4f2c8f1f6,val
+ai/train/ai_chatgpt_dev_0092.jpg,ask-chat-image   (103).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0092.jpg,68f9c6459b590879ab6ffb2c968c3f51,val
+real/train/real_cardd_dev_0125.jpg,003312.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0125.jpg,5b1b85c435c3157909ca64f5300d2674,val
+real/test/real_cardd_dev_0092.jpg,001063.jpg,development,real,cardd,test,1000,732,data/real/test/real_cardd_dev_0092.jpg,9271dfd6db0c2453f5a5462412858096,val
+ai/train/ai_chatgpt_dev_0103.jpg,ask-chat-image   (116).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0103.jpg,8b00e6f95d164a64a32aabc4b4a68526,val
+ai/val/ai_gemini_dev_0024.jpg,gemini_0025.jpg,development,ai,gemini,val,1376,768,data/ai/val/ai_gemini_dev_0024.jpg,7929298e44ec2084435cb64fafaf909c,val
+ai/val/ai_gemini_dev_0003.jpg,gemini_0120.jpg,development,ai,gemini,val,1152,864,data/ai/val/ai_gemini_dev_0003.jpg,58c1dc0237a7813beb13986832486877,val
+ai/train/ai_chatgpt_dev_0105.jpg,ask-chat-image   (143).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0105.jpg,5cdc5f4195c0e27c40d6f44cba88f5c9,val
+ai/test/ai_gemini_dev_0033.jpg,gemini_0081.jpg,development,ai,gemini,test,1152,864,data/ai/test/ai_gemini_dev_0033.jpg,395cea34ca2f8860ec6d11a2142aabb3,val
+real/test/real_cardd_dev_0068.jpg,000346.jpg,development,real,cardd,test,1000,691,data/real/test/real_cardd_dev_0068.jpg,bd27a580388cfc03a9595e6c316d4cfa,val
+ai/train/ai_gemini_dev_0138.jpg,gemini_0076.jpg,development,ai,gemini,train,1408,768,data/ai/train/ai_gemini_dev_0138.jpg,79a5123e5512a3053244cda04f5b3541,val
+real/train/real_cardd_dev_0158.jpg,000924.jpg,development,real,cardd,train,1000,664,data/real/train/real_cardd_dev_0158.jpg,8fc345be905b3b6dd69e1f9af905d2de,val
+real/train/real_cardd_dev_0232.jpg,000878.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0232.jpg,8a4323ff007b397483f6b3b330e7ba9d,val
+ai/val/ai_chatgpt_dev_0018.jpg,ask-chat-image   (71).png,development,ai,chatgpt,val,1376,768,data/ai/val/ai_chatgpt_dev_0018.jpg,c9efc6f250a5efed74f478f8aa989380,val
+real/train/real_cardd_dev_0188.jpg,000159.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0188.jpg,62a1ddce403ea6f78dac621fae9e23d7,val
+ai/train/ai_gemini_dev_0136.jpg,gemini_0041.jpg,development,ai,gemini,train,1408,768,data/ai/train/ai_gemini_dev_0136.jpg,1007a367ee82152fcd22eeed1a13b6cb,val
+ai/val/ai_gemini_dev_0008.jpg,gemini_0088.jpg,development,ai,gemini,val,1408,768,data/ai/val/ai_gemini_dev_0008.jpg,0444bc835d09be5de6a135265ba10e65,val
+ai/train/ai_gemini_dev_0067.jpg,gemini_0010.jpg,development,ai,gemini,train,864,1152,data/ai/train/ai_gemini_dev_0067.jpg,5d5451017843875b9f97566ed182ed51,val
+ai/train/ai_gemini_dev_0062.jpg,gemini_0092.jpg,development,ai,gemini,train,1408,768,data/ai/train/ai_gemini_dev_0062.jpg,408e7107043ce542db36fff62acd25a7,val
+real/test/real_cardd_dev_0086.jpg,003079.jpg,development,real,cardd,test,716,1000,data/real/test/real_cardd_dev_0086.jpg,cf751bc1969ca20d48f51c2fffc69347,val
+real/train/real_cardd_dev_0164.jpg,002040.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0164.jpg,0163c0c973a424d9c6981b5032591eda,val
+real/val/real_cardd_dev_0050.jpg,001026.jpg,development,real,cardd,val,1000,673,data/real/val/real_cardd_dev_0050.jpg,47dae4b5e5c88cd1a48b680677bf31db,val
+real/train/real_cardd_dev_0218.jpg,003153.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0218.jpg,5bb875d0cad812b5e09c456b2a22b467,val
+real/train/real_cardd_dev_0252.jpg,002029.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0252.jpg,9e74ee732150dbf36500113491da772f,val
+real/train/real_cardd_dev_0270.jpg,000929.jpg,development,real,cardd,train,1000,664,data/real/train/real_cardd_dev_0270.jpg,887fe6c57ace5fbe241ddcfbdc0aa8dd,val
+ai/train/ai_chatgpt_dev_0069.jpg,ask-chat-image   (65).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0069.jpg,28bfb92dd7c252fce9bf531c726dbf34,val
+ai/test/ai_gemini_dev_0032.jpg,gemini_0083.jpg,development,ai,gemini,test,1152,864,data/ai/test/ai_gemini_dev_0032.jpg,511e53ecb8e15d8211e387e6db0cfea2,val
+real/val/real_cardd_dev_0049.jpg,002171.jpg,development,real,cardd,val,1000,667,data/real/val/real_cardd_dev_0049.jpg,7b82bfe8929742ebbbe8d4575a7c565d,val
+ai/val/ai_chatgpt_dev_0013.jpg,ask-chat-image   (68).png,development,ai,chatgpt,val,1376,768,data/ai/val/ai_chatgpt_dev_0013.jpg,73f69896041d0397c8c9d8fd0f29bbf5,val
+ai/train/ai_chatgpt_dev_0122.jpg,ask-chat-image   (32).png,development,ai,chatgpt,train,1376,768,data/ai/train/ai_chatgpt_dev_0122.jpg,1808cce897e6e0b63a8f0e8b48a96bec,val
+real/val/real_cardd_dev_0052.jpg,000658.jpg,development,real,cardd,val,667,1000,data/real/val/real_cardd_dev_0052.jpg,f92112d109d661fc840799648cfc5405,val
+real/train/real_cardd_dev_0235.jpg,001492.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0235.jpg,49c45471ac36168071017c62280bf900,val
+real/train/real_cardd_dev_0250.jpg,000746.jpg,development,real,cardd,train,1000,679,data/real/train/real_cardd_dev_0250.jpg,efb666a3f46e99df0a346911efd872b0,val
+ai/test/ai_gemini_dev_0058.jpg,gemini_0033.jpg,development,ai,gemini,test,1408,768,data/ai/test/ai_gemini_dev_0058.jpg,ded705577586ae38a67f803c974f09ea,val
+real/train/real_cardd_dev_0190.jpg,001422.jpg,development,real,cardd,train,1000,667,data/real/train/real_cardd_dev_0190.jpg,817d23b9ea52be074494c40b92ca185d,val
+real/test/real_cardd_dev_0118.jpg,000942.jpg,development,real,cardd,test,1000,667,data/real/test/real_cardd_dev_0118.jpg,ba7c89aa7c3e6599fd293bf7cf8e8b19,val
+ai/test/ai_chatgpt_dev_0034.jpg,ask-chat-image   (35).png,development,ai,chatgpt,test,1376,768,data/ai/test/ai_chatgpt_dev_0034.jpg,6c393bda895cd7794f2c40aac36435a3,val
+real/val/real_cardd_dev_0002.jpg,000617.jpg,development,real,cardd,val,1000,668,data/real/val/real_cardd_dev_0002.jpg,2fddcccc7fa88b26c750de81a8f9572f,val
+ai/test/ai_chatgpt_dev_0044.jpg,ask-chat-image   (111).png,development,ai,chatgpt,test,1376,768,data/ai/test/ai_chatgpt_dev_0044.jpg,15b46d71bf0f27ed956555f71085fe0d,val
