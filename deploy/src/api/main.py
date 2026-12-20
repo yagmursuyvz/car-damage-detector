@@ -214,7 +214,7 @@ app = FastAPI(title="Car Damage Detector API", version="1.1.0", lifespan=lifespa
 
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
-    return FileResponse(Path(__file__).parent / "static" / "index.html")
+    return FileResponse(Path(__file__).parent / "static" / "gradcam.html")
 
 
 @app.get("/gradcam", include_in_schema=False)
