@@ -12,9 +12,10 @@ from typing import Any
 
 import numpy as np
 import onnxruntime as ort
-from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi import FastAPI, File, HTTPException, Response, UploadFile
+from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
 ROOT = Path(__file__).resolve().parents[2]
 ONNX_DIR = ROOT / "artifacts" / "onnx"
@@ -30,15 +31,30 @@ MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(3, 1, 1)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(3, 1, 1)
 STATE: dict[str, Any] = {}
 
-METRICS: dict[str, Any] = {
-    "requests_total": 0,
-    "errors_total": 0,
-    "rejected_ai_total": 0,
-    "classified_total": 0,
-    "uncertain_total": 0,
-    "latency_sum_ms": 0.0,
-    "class_counts": {},
-}
+REQUESTS = Counter("car_damage_requests_total", "Total prediction requests")
+ERRORS = Counter("car_damage_errors_total", "Invalid or failed requests")
+OUTCOMES = Counter("car_damage_outcomes_total", "Predictions by outcome", ["status"])
+CLASS_PREDICTIONS = Counter(
+    "car_damage_class_predictions_total",
+    "Confident predictions per damage class",
+    ["damage_class"],
+)
+LATENCY = Histogram(
+    "car_damage_request_latency_seconds",
+    "End-to-end /predict latency",
+    ["status"],
+    buckets=(0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 2.0, 5.0),
+)
+P_AI = Histogram(
+    "car_damage_p_ai",
+    "Distribution of AI-image probability",
+    buckets=(0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0),
+)
+CONFIDENCE = Histogram(
+    "car_damage_confidence",
+    "Distribution of damage classifier top-class confidence",
+    buckets=(0.25, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95, 0.99, 1.0),
+)
 
 
 def _session(path: Path) -> ort.InferenceSession:
@@ -173,39 +189,18 @@ def health() -> dict[str, Any]:
     }
 
 
-@app.get("/metrics", response_class=PlainTextResponse)
-def metrics() -> str:
-    req = METRICS["requests_total"]
-    avg_ms = (METRICS["latency_sum_ms"] / req) if req else 0.0
-    lines = [
-        "# HELP car_damage_requests_total Total prediction requests",
-        "# TYPE car_damage_requests_total counter",
-        f"car_damage_requests_total {req}",
-        "# HELP car_damage_errors_total Total invalid/failed requests",
-        "# TYPE car_damage_errors_total counter",
-        f"car_damage_errors_total {METRICS['errors_total']}",
-        "# HELP car_damage_rejected_ai_total Images rejected as AI",
-        "# TYPE car_damage_rejected_ai_total counter",
-        f"car_damage_rejected_ai_total {METRICS['rejected_ai_total']}",
-        "# HELP car_damage_classified_total Real images classified with confidence",
-        "# TYPE car_damage_classified_total counter",
-        f"car_damage_classified_total {METRICS['classified_total']}",
-        "# HELP car_damage_latency_ms_avg Average inference latency in ms",
-        "# TYPE car_damage_latency_ms_avg gauge",
-        f"car_damage_latency_ms_avg {avg_ms:.2f}",
-    ]
-    for cls_name, cnt in METRICS["class_counts"].items():
-        lines.append(f'car_damage_class_predictions_total{{damage_class="{cls_name}"}} {cnt}')
-    return "\n".join(lines) + "\n"
+@app.get("/metrics")
+def metrics() -> Response:
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.post("/predict")
 async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
     start = time.perf_counter()
-    METRICS["requests_total"] += 1
+    REQUESTS.inc()
 
     if not file.content_type or not file.content_type.startswith("image/"):
-        METRICS["errors_total"] += 1
+        ERRORS.inc()
         raise HTTPException(status_code=400, detail="Please upload a valid image file.")
 
     raw_bytes = await file.read()
@@ -213,7 +208,7 @@ async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
         with Image.open(io.BytesIO(raw_bytes)) as img:
             rgb_img = img.convert("RGB")
     except (OSError, UnidentifiedImageError) as exc:
-        METRICS["errors_total"] += 1
+        ERRORS.inc()
         raise HTTPException(status_code=400, detail="Invalid or corrupted image file.") from exc
 
     weights: dict[str, np.ndarray] = STATE.get("weights", {})
@@ -222,6 +217,7 @@ async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
     ai_probs = _softmax(ai_logits)
     p_real, p_ai = float(ai_probs[0]), float(ai_probs[1])
     is_ai = p_ai >= AI_THRESHOLD
+    P_AI.observe(p_ai)
 
     ai_cam_b64: str | None = None
     if ai_feat is not None and "ai_detector_weight" in weights:
@@ -238,10 +234,10 @@ async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
     }
 
     latency_ms = round((time.perf_counter() - start) * 1000.0, 2)
-    METRICS["latency_sum_ms"] += latency_ms
 
     if is_ai:
-        METRICS["rejected_ai_total"] += 1
+        OUTCOMES.labels(status="rejected_ai").inc()
+        LATENCY.labels(status="rejected_ai").observe(latency_ms / 1000.0)
         payload = {
             "filename": file.filename,
             "status": "rejected_ai",
@@ -278,14 +274,13 @@ async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
             dmg_feat, weights["damage_classifier_weight"], top_idx, rgb_img
         )
 
+    latency_ms = round((time.perf_counter() - start) * 1000.0, 2)
     status = "classified" if is_confident else cfg["uncertain_label"]
+    OUTCOMES.labels(status=status).inc()
+    LATENCY.labels(status=status).observe(latency_ms / 1000.0)
+    CONFIDENCE.observe(confidence)
     if is_confident:
-        METRICS["classified_total"] += 1
-        METRICS["class_counts"][predicted_class] = (
-            METRICS["class_counts"].get(predicted_class, 0) + 1
-        )
-    else:
-        METRICS["uncertain_total"] += 1
+        CLASS_PREDICTIONS.labels(damage_class=predicted_class).inc()
 
     payload = {
         "filename": file.filename,
