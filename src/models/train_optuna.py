@@ -7,7 +7,6 @@ import mlflow.pytorch
 import optuna
 import pandas as pd
 import torch
-import torch.nn as nn
 from PIL import Image
 from sklearn.metrics import (
     accuracy_score,
@@ -17,6 +16,7 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
+from torch import nn
 from torch.utils.data import DataLoader, Dataset
 from torchvision import models, transforms
 
@@ -31,8 +31,12 @@ class SplitImageDataset(Dataset):
         csv_path = Path("data/splits") / f"{split}.csv"
         if csv_path.exists():
             df = pd.read_csv(csv_path)
-            path_col = next((c for c in ["path", "filepath", "image_path", "file"] if c in df.columns), None)
-            label_col = next((c for c in ["label", "target", "class", "is_ai"] if c in df.columns), None)
+            path_col = next(
+                (c for c in ["path", "filepath", "image_path", "file"] if c in df.columns), None
+            )
+            label_col = next(
+                (c for c in ["label", "target", "class", "is_ai"] if c in df.columns), None
+            )
             if path_col and label_col:
                 for _, row in df.iterrows():
                     p = Path(str(row[path_col]))
@@ -52,7 +56,9 @@ class SplitImageDataset(Dataset):
                             self.samples.append((p, lbl))
 
         if not self.samples:
-            raise FileNotFoundError(f"'{split}' icin gorsel bulunamadi (data/splits/{split}.csv veya data/{{real,ai}}/{split}).")
+            raise FileNotFoundError(
+                f"'{split}' icin gorsel bulunamadi (data/splits/{split}.csv veya data/{{real,ai}}/{split})."
+            )
 
     def __len__(self) -> int:
         return len(self.samples)
@@ -69,10 +75,12 @@ def get_transforms(train: bool) -> transforms.Compose:
     steps = [transforms.Resize((224, 224))]
     if train:
         steps.append(transforms.RandomHorizontalFlip())
-    steps.extend([
-        transforms.ToTensor(),
-        transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-    ])
+    steps.extend(
+        [
+            transforms.ToTensor(),
+            transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+        ]
+    )
     return transforms.Compose(steps)
 
 
@@ -84,13 +92,13 @@ def build_model(arch: str, dropout: float, num_classes: int = 2) -> nn.Module:
     else:
         model = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.DEFAULT)
         in_features = model.classifier[1].in_features
-        model.classifier = nn.Sequential(
-            nn.Dropout(dropout), nn.Linear(in_features, num_classes)
-        )
+        model.classifier = nn.Sequential(nn.Dropout(dropout), nn.Linear(in_features, num_classes))
     return model
 
 
-def collect_probs_and_targets(model: nn.Module, loader: DataLoader, device: torch.device) -> tuple[list[float], list[int]]:
+def collect_probs_and_targets(
+    model: nn.Module, loader: DataLoader, device: torch.device
+) -> tuple[list[float], list[int]]:
     model.eval()
     probs_ai: list[float] = []
     targets: list[int] = []
@@ -133,7 +141,11 @@ def main() -> None:
     args = parser.parse_args()
 
     device = torch.device(
-        "mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu"
+        "mps"
+        if torch.backends.mps.is_available()
+        else "cuda"
+        if torch.cuda.is_available()
+        else "cpu"
     )
     train_ds = SplitImageDataset("train", get_transforms(train=True))
     val_ds = SplitImageDataset("val", get_transforms(train=False))
@@ -156,14 +168,16 @@ def main() -> None:
         val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False)
 
         with mlflow.start_run(nested=True, run_name=f"trial_{trial.number}"):
-            mlflow.log_params({
-                "lr": lr,
-                "weight_decay": weight_decay,
-                "dropout": dropout,
-                "batch_size": batch_size,
-                "arch": arch,
-                "threshold": args.threshold,
-            })
+            mlflow.log_params(
+                {
+                    "lr": lr,
+                    "weight_decay": weight_decay,
+                    "dropout": dropout,
+                    "batch_size": batch_size,
+                    "arch": arch,
+                    "threshold": args.threshold,
+                }
+            )
             model = build_model(arch=arch, dropout=dropout).to(device)
             optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
             criterion = nn.CrossEntropyLoss()
