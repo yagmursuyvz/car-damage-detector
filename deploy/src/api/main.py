@@ -140,6 +140,52 @@ def _compute_cam_base64(
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
+def _cam_region(
+    feat_map: np.ndarray,
+    class_weights: np.ndarray,
+    class_idx: int,
+    level: float = 0.5,
+    grid: int = 56,
+) -> dict[str, float] | None:
+    """CAM zirvesini iceren baglantili sicak bolgenin kutusunu (0-1 oran) dondurur."""
+    fm = feat_map[0] if feat_map.ndim == 4 else feat_map
+    cam = np.maximum(np.tensordot(class_weights[class_idx], fm, axes=(0, 0)), 0.0)
+    span = float(cam.max() - cam.min())
+    if span <= 1e-8:
+        return None
+    norm = (cam - cam.min()) / span
+    big = (
+        np.asarray(
+            Image.fromarray((norm * 255).astype(np.uint8)).resize((grid, grid), Image.BILINEAR),
+            dtype=np.float32,
+        )
+        / 255.0
+    )
+    mask = big >= level
+    start = np.unravel_index(int(np.argmax(big)), big.shape)
+    seen = np.zeros_like(mask)
+    seen[start] = True
+    stack = [(int(start[0]), int(start[1]))]
+    ys: list[int] = []
+    xs: list[int] = []
+    while stack:
+        y, x = stack.pop()
+        ys.append(y)
+        xs.append(x)
+        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= ny < grid and 0 <= nx < grid and mask[ny, nx] and not seen[ny, nx]:
+                seen[ny, nx] = True
+                stack.append((ny, nx))
+    x0, x1 = min(xs), max(xs) + 1
+    y0, y1 = min(ys), max(ys) + 1
+    return {
+        "x": round(x0 / grid, 4),
+        "y": round(y0 / grid, 4),
+        "w": round((x1 - x0) / grid, 4),
+        "h": round((y1 - y0) / grid, 4),
+    }
+
+
 def _run_sess(sess: ort.InferenceSession, inp: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
     outputs = sess.run(None, {"input": inp})
     logits = outputs[0][0]
@@ -268,6 +314,10 @@ async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
     predicted_class = classes[top_idx]
     is_confident = confidence >= dmg_threshold
 
+    dmg_region: dict[str, float] | None = None
+    if dmg_feat is not None and "damage_classifier_weight" in weights:
+        dmg_region = _cam_region(dmg_feat, weights["damage_classifier_weight"], top_idx)
+
     dmg_cam_b64: str | None = None
     if dmg_feat is not None and "damage_classifier_weight" in weights:
         dmg_cam_b64 = _compute_cam_base64(
@@ -296,6 +346,7 @@ async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
                 cls: round(float(p), 4) for cls, p in zip(classes, probs, strict=False)
             },
             "cam_base64": dmg_cam_b64,
+            "region": dmg_region,
         },
     }
     _append_prediction_log(
