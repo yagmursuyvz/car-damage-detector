@@ -1,19 +1,28 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
+import base64
 import io
 import json
+import os
+import time
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import onnxruntime as ort
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from PIL import Image, UnidentifiedImageError
 
 ROOT = Path(__file__).resolve().parents[2]
 ONNX_DIR = ROOT / "artifacts" / "onnx"
+CAM_WEIGHTS_PATH = ONNX_DIR / "cam_weights.npz"
+LOG_PATH = Path(
+    os.getenv("PREDICTION_LOG_PATH", str(ROOT / "artifacts" / "logs" / "predictions.jsonl"))
+)
+
 AI_THRESHOLD = 0.4947
 DAMAGE_CONFIG_PATH = ROOT / "artifacts" / "damage_classifier_config.json"
 
@@ -21,19 +30,35 @@ MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(3, 1, 1)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(3, 1, 1)
 STATE: dict[str, Any] = {}
 
+METRICS: dict[str, Any] = {
+    "requests_total": 0,
+    "errors_total": 0,
+    "rejected_ai_total": 0,
+    "classified_total": 0,
+    "uncertain_total": 0,
+    "latency_sum_ms": 0.0,
+    "class_counts": {},
+}
+
 
 def _session(path: Path) -> ort.InferenceSession:
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 1
-    opts.enable_cpu_mem_arena = False  # RAM tasarrufu
+    opts.enable_cpu_mem_arena = False
     return ort.InferenceSession(str(path), opts, providers=["CPUExecutionProvider"])
 
 
-def load_models() -> tuple[ort.InferenceSession, ort.InferenceSession, dict[str, Any]]:
+def load_models() -> tuple[
+    ort.InferenceSession, ort.InferenceSession, dict[str, Any], dict[str, np.ndarray]
+]:
     config = json.loads(DAMAGE_CONFIG_PATH.read_text(encoding="utf-8-sig"))
     ai_sess = _session(ONNX_DIR / "ai_detector.onnx")
     dmg_sess = _session(ONNX_DIR / "damage_classifier.onnx")
-    return ai_sess, dmg_sess, config
+    weights: dict[str, np.ndarray] = {}
+    if CAM_WEIGHTS_PATH.exists():
+        npz = np.load(CAM_WEIGHTS_PATH)
+        weights = {k: npz[k] for k in npz.files}
+    return ai_sess, dmg_sess, config, weights
 
 
 def _to_input(img: Image.Image) -> np.ndarray:
@@ -43,16 +68,15 @@ def _to_input(img: Image.Image) -> np.ndarray:
 
 
 def prep_ai(img: Image.Image) -> np.ndarray:
-    # ResNet18_Weights.DEFAULT.transforms(): resize(256) + center crop(224)
     w, h = img.size
     if w <= h:
         ow, oh = 256, int(256 * h / w)
     else:
         oh, ow = 256, int(256 * w / h)
-    img = img.resize((ow, oh), Image.BILINEAR)
-    top = int(round((oh - 224) / 2.0))
-    left = int(round((ow - 224) / 2.0))
-    return _to_input(img.crop((left, top, left + 224, top + 224)))
+    resized = img.resize((ow, oh), Image.BILINEAR)
+    top = round((oh - 224) / 2.0)
+    left = round((ow - 224) / 2.0)
+    return _to_input(resized.crop((left, top, left + 224, top + 224)))
 
 
 def prep_damage(img: Image.Image) -> np.ndarray:
@@ -64,42 +88,115 @@ def _softmax(x: np.ndarray) -> np.ndarray:
     return e / e.sum()
 
 
-def run_ai(sess: ort.InferenceSession, img: Image.Image) -> tuple[float, float]:
-    probs = _softmax(sess.run(None, {"input": prep_ai(img)})[0][0])
-    return float(probs[0]), float(probs[1])  # p_real, p_ai
+def _colormap_jet_like(norm_map: np.ndarray) -> np.ndarray:
+    x = np.clip(norm_map, 0.0, 1.0)
+    r = np.clip(1.5 - np.abs(4.0 * x - 3.0), 0.0, 1.0)
+    g = np.clip(1.5 - np.abs(4.0 * x - 2.0), 0.0, 1.0)
+    b = np.clip(1.5 - np.abs(4.0 * x - 1.0), 0.0, 1.0)
+    return (np.stack([r, g, b], axis=-1) * 255.0).astype(np.uint8)
 
 
-def run_damage(sess: ort.InferenceSession, img: Image.Image) -> np.ndarray:
-    return _softmax(sess.run(None, {"input": prep_damage(img)})[0][0])
+def _compute_cam_base64(
+    feat_map: np.ndarray,
+    class_weights: np.ndarray,
+    class_idx: int,
+    base_img: Image.Image,
+    alpha: float = 0.45,
+) -> str:
+    fm = feat_map[0] if feat_map.ndim == 4 else feat_map
+    w = class_weights[class_idx]
+    cam = np.maximum(np.tensordot(w, fm, axes=(0, 0)), 0.0)
+    denom = float(cam.max() - cam.min())
+    norm = (cam - cam.min()) / denom if denom > 1e-8 else np.zeros_like(cam)
+
+    heat_224 = Image.fromarray(_colormap_jet_like(norm), mode="RGB").resize(
+        (224, 224), Image.BILINEAR
+    )
+    bg_224 = base_img.resize((224, 224), Image.BILINEAR)
+    overlay = Image.blend(bg_224, heat_224, alpha=alpha)
+
+    buf = io.BytesIO()
+    overlay.save(buf, format="PNG", optimize=True)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def _run_sess(sess: ort.InferenceSession, inp: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
+    outputs = sess.run(None, {"input": inp})
+    logits = outputs[0][0]
+    feat_map = outputs[1] if len(outputs) > 1 else None
+    return logits, feat_map
+
+
+def _append_prediction_log(record: dict[str, Any]) -> None:
+    try:
+        LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with LOG_PATH.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    STATE["ai"], STATE["dmg"], STATE["cfg"] = load_models()
+    STATE["ai"], STATE["dmg"], STATE["cfg"], STATE["weights"] = load_models()
     yield
     STATE.clear()
 
 
-app = FastAPI(title="Car Damage Detector API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Car Damage Detector API", version="1.1.0", lifespan=lifespan)
+
 
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
     return FileResponse(Path(__file__).parent / "static" / "index.html")
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     cfg = STATE["cfg"]
     return {
         "status": "ok",
         "runtime": "onnxruntime",
+        "cam_enabled": bool(STATE.get("weights")),
         "ai_threshold": AI_THRESHOLD,
         "damage_threshold": cfg["confidence_threshold"],
         "damage_classes": cfg["classes"],
     }
 
 
+@app.get("/metrics", response_class=PlainTextResponse)
+def metrics() -> str:
+    req = METRICS["requests_total"]
+    avg_ms = (METRICS["latency_sum_ms"] / req) if req else 0.0
+    lines = [
+        "# HELP car_damage_requests_total Total prediction requests",
+        "# TYPE car_damage_requests_total counter",
+        f"car_damage_requests_total {req}",
+        "# HELP car_damage_errors_total Total invalid/failed requests",
+        "# TYPE car_damage_errors_total counter",
+        f"car_damage_errors_total {METRICS['errors_total']}",
+        "# HELP car_damage_rejected_ai_total Images rejected as AI",
+        "# TYPE car_damage_rejected_ai_total counter",
+        f"car_damage_rejected_ai_total {METRICS['rejected_ai_total']}",
+        "# HELP car_damage_classified_total Real images classified with confidence",
+        "# TYPE car_damage_classified_total counter",
+        f"car_damage_classified_total {METRICS['classified_total']}",
+        "# HELP car_damage_latency_ms_avg Average inference latency in ms",
+        "# TYPE car_damage_latency_ms_avg gauge",
+        f"car_damage_latency_ms_avg {avg_ms:.2f}",
+    ]
+    for cls_name, cnt in METRICS["class_counts"].items():
+        lines.append(f'car_damage_class_predictions_total{{damage_class="{cls_name}"}} {cnt}')
+    return "\n".join(lines) + "\n"
+
+
 @app.post("/predict")
 async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
+    start = time.perf_counter()
+    METRICS["requests_total"] += 1
+
     if not file.content_type or not file.content_type.startswith("image/"):
+        METRICS["errors_total"] += 1
         raise HTTPException(status_code=400, detail="Please upload a valid image file.")
 
     raw_bytes = await file.read()
@@ -107,41 +204,104 @@ async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
         with Image.open(io.BytesIO(raw_bytes)) as img:
             rgb_img = img.convert("RGB")
     except (OSError, UnidentifiedImageError) as exc:
+        METRICS["errors_total"] += 1
         raise HTTPException(status_code=400, detail="Invalid or corrupted image file.") from exc
 
-    p_real, p_ai = run_ai(STATE["ai"], rgb_img)
+    weights: dict[str, np.ndarray] = STATE.get("weights", {})
+    ai_logits, ai_feat = _run_sess(STATE["ai"], prep_ai(rgb_img))
+    ai_probs = _softmax(ai_logits)
+    p_real, p_ai = float(ai_probs[0]), float(ai_probs[1])
+    is_ai = p_ai >= AI_THRESHOLD
+
+    ai_cam_b64: str | None = None
+    if ai_feat is not None and "ai_detector_weight" in weights:
+        ai_cam_b64 = _compute_cam_base64(
+            ai_feat, weights["ai_detector_weight"], 1 if is_ai else 0, rgb_img
+        )
+
     ai_info = {
-        "is_ai": p_ai >= AI_THRESHOLD,
+        "is_ai": is_ai,
         "p_ai": round(p_ai, 4),
         "p_real": round(p_real, 4),
         "threshold": AI_THRESHOLD,
+        "cam_base64": ai_cam_b64,
     }
-    if ai_info["is_ai"]:
-        return {
+
+    latency_ms = round((time.perf_counter() - start) * 1000.0, 2)
+    METRICS["latency_sum_ms"] += latency_ms
+
+    if is_ai:
+        METRICS["rejected_ai_total"] += 1
+        payload = {
             "filename": file.filename,
             "status": "rejected_ai",
+            "latency_ms": latency_ms,
             "ai_detector": ai_info,
             "damage_classifier": None,
         }
+        _append_prediction_log(
+            {
+                "ts": datetime.now(timezone.utc).isoformat(),
+                "filename": file.filename,
+                "status": "rejected_ai",
+                "p_ai": ai_info["p_ai"],
+                "damage_class": None,
+                "confidence": None,
+                "latency_ms": latency_ms,
+            }
+        )
+        return payload
 
     cfg = STATE["cfg"]
     classes: list[str] = cfg["classes"]
     dmg_threshold: float = cfg["confidence_threshold"]
-    probs = run_damage(STATE["dmg"], rgb_img)
+    dmg_logits, dmg_feat = _run_sess(STATE["dmg"], prep_damage(rgb_img))
+    probs = _softmax(dmg_logits)
     top_idx = int(np.argmax(probs))
     confidence = float(probs[top_idx])
     predicted_class = classes[top_idx]
     is_confident = confidence >= dmg_threshold
 
-    return {
+    dmg_cam_b64: str | None = None
+    if dmg_feat is not None and "damage_classifier_weight" in weights:
+        dmg_cam_b64 = _compute_cam_base64(
+            dmg_feat, weights["damage_classifier_weight"], top_idx, rgb_img
+        )
+
+    status = "classified" if is_confident else cfg["uncertain_label"]
+    if is_confident:
+        METRICS["classified_total"] += 1
+        METRICS["class_counts"][predicted_class] = (
+            METRICS["class_counts"].get(predicted_class, 0) + 1
+        )
+    else:
+        METRICS["uncertain_total"] += 1
+
+    payload = {
         "filename": file.filename,
-        "status": "classified" if is_confident else cfg["uncertain_label"],
+        "status": status,
+        "latency_ms": latency_ms,
         "ai_detector": ai_info,
         "damage_classifier": {
-            "label": predicted_class if is_confident else cfg["uncertain_label"],
-            "raw_prediction": predicted_class,
+            "predicted_class": predicted_class,
             "confidence": round(confidence, 4),
             "threshold": dmg_threshold,
-            "scores": {c: round(float(probs[i]), 4) for i, c in enumerate(classes)},
+            "is_confident": is_confident,
+            "probabilities": {
+                cls: round(float(p), 4) for cls, p in zip(classes, probs, strict=False)
+            },
+            "cam_base64": dmg_cam_b64,
         },
     }
+    _append_prediction_log(
+        {
+            "ts": datetime.now(timezone.utc).isoformat(),
+            "filename": file.filename,
+            "status": status,
+            "p_ai": ai_info["p_ai"],
+            "damage_class": predicted_class,
+            "confidence": payload["damage_classifier"]["confidence"],
+            "latency_ms": latency_ms,
+        }
+    )
+    return payload
