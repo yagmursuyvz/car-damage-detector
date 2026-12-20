@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grad-CAM Arayüzü</title>
+<style>
+  :root { color-scheme: dark; }
+  [hidden] { display: none !important; }
+  body { font-family: system-ui, sans-serif; background: #0f1115; color: #e6e6e6; margin: 0; padding: 24px; }
+  main { max-width: 1000px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; }
+  .hint { color: #9aa3b2; font-size: .9rem; }
+  .card { background: #181b22; border-radius: 12px; padding: 16px; margin-top: 16px; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 16px; }
+  figure { margin: 0; background: #181b22; border-radius: 12px; padding: 12px; }
+  figure img { width: 100%; border-radius: 8px; display: block; }
+  figcaption { margin-top: 8px; font-size: .85rem; color: #9aa3b2; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+  .ok { background: #14532d; } .warn { background: #713f12; } .bad { background: #7f1d1d; }
+  .bar { background: #262b36; border-radius: 6px; height: 12px; overflow: hidden; margin: 4px 0 10px; }
+  .bar > span { display: block; height: 100%; background: #4f8cff; }
+  .legend { height: 10px; border-radius: 5px; margin-top: 16px;
+            background: linear-gradient(90deg, #00007f, #00ffff, #ffff00, #ff0000); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Araç Hasarı: Grad-CAM Arayüzü</h1>
+  <p class="hint">Bir fotoğraf seç. Model hangi bölgeye bakarak karar verdiğini ısı haritasıyla gösterir.</p>
+  <input id="file" type="file" accept="image/*">
+  <p id="msg"></p>
+
+  <section id="result" hidden>
+    <div class="card">
+      <span id="status" class="badge"></span>
+      <p id="summary"></p>
+      <div id="bars"></div>
+    </div>
+    <div class="row">
+      <figure><img id="img-orig" alt="Orijinal"><figcaption>Orijinal fotoğraf</figcaption></figure>
+      <figure id="fig-ai"><img id="img-ai" alt="AI dedektörü CAM"><figcaption>AI dedektörü: modelin gördüğü merkez kırpması</figcaption></figure>
+      <figure id="fig-dmg"><img id="img-dmg" alt="Hasar CAM"><figcaption>Hasar sınıflandırıcı: tahmin edilen sınıf</figcaption></figure>
+    </div>
+    <div class="legend"></div>
+    <p class="hint">Mavi: düşük ilgi, kırmızı: yüksek ilgi. Harita her görselde kendi içinde 0-1'e normalize edilir; kırmızı, "güçlü kanıt" değil "en çok bakılan yer" demektir. Güveni yukarıdaki skorlardan oku.</p>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+const STATUS_STYLE = {
+  classified: ["ok", "Hasar sınıflandırıldı"],
+  uncertain_manual_review: ["warn", "Belirsiz: manuel inceleme"],
+  rejected_ai: ["bad", "Yapay zekâ üretimi olarak reddedildi"],
+};
+
+function showCam(figId, imgId, b64) {
+  $(figId).hidden = !b64;
+  if (b64) $(imgId).src = "data:image/png;base64," + b64;
+}
+
+function renderBars(probs) {
+  const box = $("bars");
+  box.replaceChildren();
+  Object.entries(probs)
+    .sort((a, b) => b[1] - a[1])
+    .forEach(([name, p]) => {
+      const label = document.createElement("div");
+      label.textContent = `${name}: ${(p * 100).toFixed(1)}%`;
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      const fill = document.createElement("span");
+      fill.style.width = `${p * 100}%`;
+      bar.appendChild(fill);
+      box.append(label, bar);
+    });
+}
+
+function render(data, originalUrl) {
+  const [cls, label] = STATUS_STYLE[data.status] || ["warn", data.status];
+  $("status").className = "badge " + cls;
+  $("status").textContent = label;
+
+  const ai = data.ai_detector;
+  const dmg = data.damage_classifier;
+  let text = `AI olasılığı: ${(ai.p_ai * 100).toFixed(1)}% (eşik ${ai.threshold})`;
+  if (dmg) {
+    text += ` | Tahmin: ${dmg.predicted_class} (güven ${(dmg.confidence * 100).toFixed(1)}%, eşik ${dmg.threshold})`;
+  }
+  text += ` | ${data.latency_ms} ms`;
+  $("summary").textContent = text;
+
+  renderBars(dmg ? dmg.probabilities : { real: ai.p_real, ai: ai.p_ai });
+  $("img-orig").src = originalUrl;
+  showCam("fig-ai", "img-ai", ai.cam_base64);
+  showCam("fig-dmg", "img-dmg", dmg ? dmg.cam_base64 : null);
+  $("result").hidden = false;
+}
+
+$("file").addEventListener("change", async () => {
+  const file = $("file").files[0];
+  if (!file) return;
+  $("result").hidden = true;
+  $("msg").textContent = "Analiz ediliyor...";
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const res = await fetch("/predict", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Bilinmeyen hata");
+    render(data, URL.createObjectURL(file));
+    $("msg").textContent = "";
+  } catch (err) {
+    $("msg").textContent = "Hata: " + err.message;
+  }
+});
+</script>
+</body>
+</html>

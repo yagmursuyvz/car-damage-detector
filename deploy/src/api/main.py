@@ -67,7 +67,7 @@ def _to_input(img: Image.Image) -> np.ndarray:
     return ((arr - MEAN) / STD)[None].astype(np.float32)
 
 
-def prep_ai(img: Image.Image) -> np.ndarray:
+def crop_ai(img: Image.Image) -> Image.Image:
     w, h = img.size
     if w <= h:
         ow, oh = 256, int(256 * h / w)
@@ -76,7 +76,11 @@ def prep_ai(img: Image.Image) -> np.ndarray:
     resized = img.resize((ow, oh), Image.BILINEAR)
     top = round((oh - 224) / 2.0)
     left = round((ow - 224) / 2.0)
-    return _to_input(resized.crop((left, top, left + 224, top + 224)))
+    return resized.crop((left, top, left + 224, top + 224))
+
+
+def prep_ai(img: Image.Image) -> np.ndarray:
+    return _to_input(crop_ai(img))
 
 
 def prep_damage(img: Image.Image) -> np.ndarray:
@@ -151,6 +155,11 @@ def index() -> FileResponse:
     return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 
+@app.get("/gradcam", include_in_schema=False)
+def gradcam_page() -> FileResponse:
+    return FileResponse(Path(__file__).parent / "static" / "gradcam.html")
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     cfg = STATE["cfg"]
@@ -208,7 +217,8 @@ async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
         raise HTTPException(status_code=400, detail="Invalid or corrupted image file.") from exc
 
     weights: dict[str, np.ndarray] = STATE.get("weights", {})
-    ai_logits, ai_feat = _run_sess(STATE["ai"], prep_ai(rgb_img))
+    ai_view = crop_ai(rgb_img)
+    ai_logits, ai_feat = _run_sess(STATE["ai"], _to_input(ai_view))
     ai_probs = _softmax(ai_logits)
     p_real, p_ai = float(ai_probs[0]), float(ai_probs[1])
     is_ai = p_ai >= AI_THRESHOLD
@@ -216,7 +226,7 @@ async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
     ai_cam_b64: str | None = None
     if ai_feat is not None and "ai_detector_weight" in weights:
         ai_cam_b64 = _compute_cam_base64(
-            ai_feat, weights["ai_detector_weight"], 1 if is_ai else 0, rgb_img
+            ai_feat, weights["ai_detector_weight"], 1 if is_ai else 0, ai_view
         )
 
     ai_info = {
