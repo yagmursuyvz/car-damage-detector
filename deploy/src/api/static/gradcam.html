@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoVision | Damage Analysis</title>
+<style>
+  @property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+  :root {
+    color-scheme: dark;
+    --bg: #04070d; --ice: #7fdcff; --ice2: #bdeeff;
+    --silver: #d9e2ec; --silver-d: #8fa1b5;
+    --line: rgba(160, 225, 255, .22); --line-s: rgba(160, 225, 255, .1);
+    --glow: 0 0 28px rgba(90, 200, 255, .28);
+    --ok: #5ff0c4; --warn: #ffcf6b; --bad: #ff6b8a;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  svg { display: block; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--silver);
+    font-family: "SF Pro Display", Inter, ui-sans-serif, system-ui, sans-serif;
+    background:
+      radial-gradient(900px 520px at 10% -10%, rgba(60, 170, 255, .26), transparent 60%),
+      radial-gradient(800px 520px at 100% 0%, rgba(190, 235, 255, .11), transparent 60%),
+      radial-gradient(700px 500px at 50% 120%, rgba(60, 140, 255, .14), transparent 60%),
+      var(--bg);
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(130, 200, 255, .06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(130, 200, 255, .06) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(ellipse at center, #000 25%, transparent 75%);
+    mask-image: radial-gradient(ellipse at center, #000 25%, transparent 75%);
+  }
+  .aurora {
+    position: fixed; width: 520px; height: 520px; border-radius: 50%; top: -140px; left: -100px;
+    background: rgba(60, 170, 255, .2); filter: blur(100px); pointer-events: none;
+    animation: drift 20s ease-in-out infinite alternate;
+  }
+  @keyframes drift { to { transform: translate(60vw, 28vh); } }
+  .wrap { position: relative; z-index: 1; max-width: 1140px; margin: 0 auto; padding: 30px 20px 60px; }
+
+  header { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+  .logo {
+    width: 50px; height: 50px; border-radius: 14px; border: 1px solid var(--line); color: var(--ice2);
+    display: grid; place-items: center;
+    background: radial-gradient(circle at 30% 25%, rgba(190, 238, 255, .35), rgba(42, 168, 255, .1) 55%, transparent 75%);
+    box-shadow: var(--glow), inset 0 0 14px rgba(190, 238, 255, .3);
+  }
+  .logo svg { width: 28px; height: 28px; }
+  h1 {
+    margin: 0; font-size: 1.7rem; letter-spacing: .18em; text-transform: uppercase; font-weight: 700;
+    background: linear-gradient(180deg, #fff, #b4c3d3 55%, #7d8ea2);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 14px rgba(127, 220, 255, .35));
+  }
+  .sub { color: var(--silver-d); font-size: .72rem; letter-spacing: .14em; margin-top: 4px; font-family: var(--mono); }
+  .sys {
+    margin-left: auto; display: flex; align-items: center; gap: 9px; padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--line); font: 600 .68rem var(--mono); letter-spacing: .12em; color: var(--silver-d);
+  }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: var(--silver-d); }
+  .led.on { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  .led.warn { background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+  .led.off { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+
+  .glass {
+    background: linear-gradient(160deg, rgba(190, 232, 255, .09), rgba(120, 180, 230, .03));
+    border: 1px solid var(--line); border-radius: 20px;
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .03) inset, 0 20px 60px rgba(0, 0, 0, .45), var(--glow);
+  }
+
+  /* pipeline stepper */
+  .steps { display: flex; align-items: center; padding: 14px 20px; margin-bottom: 18px; }
+  .step { display: flex; align-items: center; gap: 10px; color: var(--silver-d);
+          font: 600 .68rem var(--mono); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; transition: .3s; }
+  .step .dot {
+    width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+    border: 1px solid var(--line); background: rgba(160, 215, 255, .05); transition: .3s;
+  }
+  .step .dot svg { width: 18px; height: 18px; }
+  .step.active { color: var(--ice2); }
+  .step.active .dot { border-color: var(--ice); color: var(--ice); box-shadow: var(--glow); animation: pulse 1.4s ease-in-out infinite; }
+  .step.done { color: var(--silver); }
+  .step.done .dot { color: #04101c; border-color: transparent; background: linear-gradient(180deg, var(--ice2), var(--ice)); box-shadow: var(--glow); }
+  .step.fail { color: var(--bad); }
+  .step.fail .dot { color: var(--bad); border-color: var(--bad); box-shadow: 0 0 16px rgba(255, 107, 138, .4); }
+  .step.skip { opacity: .4; }
+  .link { flex: 1; height: 1px; margin: 0 14px; background: var(--line-s); position: relative; min-width: 14px; }
+  .link.fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--ice), var(--ice2)); box-shadow: 0 0 8px var(--ice); }
+  @media (max-width: 720px) { .step span { display: none; } }
+
+  /* drop zone */
+  .drop {
+    display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 44px 20px;
+    text-align: center; cursor: pointer; border-style: dashed; transition: .25s;
+  }
+  .drop:hover, .drop.over { border-color: var(--ice); box-shadow: 0 0 44px rgba(90, 200, 255, .38); }
+  .orb {
+    width: 68px; height: 68px; border-radius: 50%; border: 1px solid var(--ice); color: var(--ice2);
+    display: grid; place-items: center; flex: none;
+    box-shadow: var(--glow), inset 0 0 18px rgba(127, 220, 255, .4);
+    animation: pulse 2.6s ease-in-out infinite;
+  }
+  .orb svg { width: 30px; height: 30px; }
+  @keyframes pulse { 50% { box-shadow: 0 0 40px rgba(90, 200, 255, .6), inset 0 0 22px rgba(127, 220, 255, .55); } }
+  .droptext b { display: block; font-size: 1.05rem; letter-spacing: .05em; }
+  .droptext span { color: var(--silver-d); font-size: .82rem; }
+  .drop.compact { flex-direction: row; padding: 14px 20px; gap: 14px; justify-content: center; }
+  .drop.compact .orb { width: 40px; height: 40px; }
+  .drop.compact .orb svg { width: 20px; height: 20px; }
+  .drop.compact .droptext span { display: none; }
+  #err { color: var(--bad); margin: 10px 2px 0; }
+
+  .stage { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; margin-top: 20px; animation: rise .6s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  @media (max-width: 880px) { .stage { grid-template-columns: 1fr; } }
+
+  /* viewer */
+  .viewer-card { padding: 14px; align-self: start; }
+  .viewer { --heat: 1; position: relative; border-radius: 14px; overflow: hidden; background: #000; line-height: 0; }
+  .viewer img.base { width: 100%; display: block; transition: filter .4s; }
+  .viewer.scanning img.base { filter: brightness(.72) saturate(.75); }
+  .viewer img.heat {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill;
+    opacity: 0; transition: opacity .6s;
+  }
+  .viewer img.heat.on { opacity: var(--heat); }
+  .scan { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; overflow: hidden; }
+  .viewer.scanning .scan { opacity: 1; }
+  .sgrid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(127, 220, 255, .22) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(127, 220, 255, .22) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+  .sline {
+    position: absolute; left: 0; right: 0; top: 0; height: 100%; transform: translateY(-100%);
+    background: linear-gradient(180deg, transparent 78%, rgba(127, 220, 255, .3) 95%, rgba(225, 250, 255, .95) 100%);
+    animation: sweep 1.5s cubic-bezier(.45, 0, .55, 1) infinite;
+  }
+  @keyframes sweep { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+  .hc { position: absolute; width: 22px; height: 22px; border: 2px solid var(--ice); opacity: .9; filter: drop-shadow(0 0 6px var(--ice)); pointer-events: none; }
+  .hc.tl { top: 10px; left: 10px; border-right: 0; border-bottom: 0; border-top-left-radius: 6px; }
+  .hc.tr { top: 10px; right: 10px; border-left: 0; border-bottom: 0; border-top-right-radius: 6px; }
+  .hc.bl { bottom: 10px; left: 10px; border-right: 0; border-top: 0; border-bottom-left-radius: 6px; }
+  .hc.br { bottom: 10px; right: 10px; border-left: 0; border-top: 0; border-bottom-right-radius: 6px; }
+  .hud {
+    position: absolute; left: 40px; bottom: 14px; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: 600 .64rem/1.2 var(--mono); letter-spacing: .1em; color: var(--ice2);
+    background: rgba(4, 10, 20, .72); padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line-s);
+  }
+  .box {
+    position: absolute; border: 2px solid var(--ice2); border-radius: 6px; pointer-events: none;
+    box-shadow: 0 0 18px rgba(127, 220, 255, .85), inset 0 0 18px rgba(127, 220, 255, .25);
+    animation: boxin .6s .9s cubic-bezier(.2, .8, .2, 1) both;
+  }
+  .box.unsure { border-style: dashed; border-color: var(--warn); box-shadow: 0 0 18px rgba(255, 207, 107, .6); }
+  @keyframes boxin { from { opacity: 0; transform: scale(1.12); } }
+  .tag {
+    position: absolute; left: -2px; top: -30px; white-space: nowrap;
+    font: 600 .7rem/1 var(--mono); letter-spacing: .08em; padding: 7px 10px; border-radius: 6px;
+    background: rgba(5, 12, 22, .9); color: var(--ice2); border: 1px solid var(--line);
+  }
+  .box.inside .tag { top: 4px; left: 4px; }
+  .box.unsure .tag { color: var(--warn); }
+
+  .controls { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+  .tgl {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    font: 600 .72rem var(--mono); letter-spacing: .08em; text-transform: uppercase;
+    padding: 9px 13px; border-radius: 10px; color: var(--silver);
+    background: rgba(160, 215, 255, .06); border: 1px solid var(--line); transition: .2s;
+  }
+  .tgl span { display: inline-flex; }
+  .tgl svg { width: 16px; height: 16px; }
+  .tgl:hover:not(:disabled) { border-color: var(--ice); }
+  .tgl.active { color: #04101c; background: linear-gradient(180deg, var(--ice2), var(--ice)); box-shadow: var(--glow); border-color: transparent; }
+  .tgl:disabled { opacity: .35; cursor: not-allowed; }
+  .slider { display: flex; align-items: center; gap: 8px; margin-left: auto; font: 600 .66rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--silver-d); }
+  input[type=range] { accent-color: var(--ice); width: 110px; }
+  .notice { color: var(--warn); font-size: .8rem; margin: 10px 2px 0; }
+  #ai-fig { margin: 12px 0 0; }
+  #ai-fig img { width: 100%; border-radius: 12px; display: block; }
+  #ai-fig figcaption { font-size: .76rem; color: var(--silver-d); margin-top: 6px; }
+
+  /* result panel */
+  .panel { padding: 22px; display: flex; flex-direction: column; gap: 20px; }
+  .badge {
+    align-self: flex-start; display: inline-flex; align-items: center; gap: 8px;
+    font: 700 .7rem var(--mono); letter-spacing: .12em; text-transform: uppercase;
+    padding: 7px 12px; border-radius: 999px; border: 1px solid currentColor;
+  }
+  .badge svg { width: 14px; height: 14px; }
+  .badge.ok { color: var(--ok); box-shadow: 0 0 16px rgba(95, 240, 196, .3); }
+  .badge.warn { color: var(--warn); box-shadow: 0 0 16px rgba(255, 207, 107, .3); }
+  .badge.bad { color: var(--bad); box-shadow: 0 0 16px rgba(255, 107, 138, .3); }
+  .badge.busy { color: var(--ice); box-shadow: 0 0 16px rgba(127, 220, 255, .3); }
+  .clsrow { display: flex; align-items: center; gap: 14px; }
+  .clsicon {
+    width: 56px; height: 56px; border-radius: 14px; display: grid; place-items: center; flex: none;
+    border: 1px solid var(--line); color: var(--ice2); box-shadow: var(--glow);
+    background: radial-gradient(circle at 30% 25%, rgba(190, 238, 255, .22), rgba(42, 168, 255, .06) 60%);
+  }
+  .clsicon svg { width: 28px; height: 28px; }
+  .cap { font: 600 .64rem var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--silver-d); }
+  .cls {
+    font-size: 1.8rem; font-weight: 700; letter-spacing: .03em;
+    background: linear-gradient(180deg, #fff, #aab9c9); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .ringrow { display: flex; align-items: center; gap: 18px; }
+  .ringwrap { position: relative; width: 136px; height: 136px; flex: none; display: grid; place-items: center; }
+  .ticks {
+    position: absolute; inset: 0; border-radius: 50%; opacity: .55;
+    background: repeating-conic-gradient(from -1deg, rgba(190, 238, 255, .5) 0 2deg, transparent 2deg 6deg);
+    -webkit-mask: radial-gradient(circle, transparent 60px, #000 61px, #000 66px, transparent 67px);
+    mask: radial-gradient(circle, transparent 60px, #000 61px, #000 66px, transparent 67px);
+  }
+  .ring {
+    --p: 0; width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(var(--ice) calc(var(--p) * 1%), rgba(255, 255, 255, .08) 0);
+    filter: drop-shadow(0 0 12px rgba(90, 200, 255, .5));
+    transition: --p 1.2s cubic-bezier(.2, .8, .2, 1);
+  }
+  .ring::before { content: ""; grid-area: 1 / 1; width: 90px; height: 90px; border-radius: 50%; background: #09111f; }
+  .ring b { grid-area: 1 / 1; z-index: 1; font: 700 1.35rem var(--mono); color: var(--ice2); }
+  .ringcap { color: var(--silver-d); font-size: .84rem; line-height: 1.5; }
+  h3 { margin: 0 0 10px; font: 600 .68rem var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--silver-d); }
+  .row { font: .78rem var(--mono); display: flex; justify-content: space-between; letter-spacing: .04em; }
+  .lbl { display: flex; align-items: center; gap: 8px; }
+  .lbl i { width: 16px; height: 16px; display: inline-flex; color: var(--ice); }
+  .lbl svg { width: 16px; height: 16px; }
+  .bar { height: 8px; border-radius: 6px; background: rgba(255, 255, 255, .07); margin: 6px 0 12px; position: relative; }
+  .bar > span {
+    display: block; height: 100%; border-radius: 6px; width: 0;
+    background: linear-gradient(90deg, #2aa8ff, var(--ice2)); box-shadow: 0 0 10px rgba(127, 220, 255, .6);
+    transition: width .7s cubic-bezier(.2, .8, .2, 1);
+  }
+  .bar .mark { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--silver); }
+  .ends { display: flex; justify-content: space-between; font: .64rem var(--mono); letter-spacing: .12em; color: var(--silver-d); }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tile { padding: 12px; border-radius: 12px; border: 1px solid var(--line-s); background: rgba(160, 215, 255, .04); display: flex; flex-direction: column; gap: 5px; }
+  .tile span { color: var(--ice); width: 18px; height: 18px; display: block; }
+  .tile span svg { width: 18px; height: 18px; }
+  .tile b { font: 700 1rem var(--mono); color: var(--silver); }
+  .tile small { font: .62rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--silver-d); }
+  .note { color: var(--silver-d); font-size: .76rem; line-height: 1.6; margin: 0; }
+  footer { margin-top: 26px; text-align: center; font: .64rem var(--mono); letter-spacing: .16em; color: var(--silver-d); opacity: .7; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .orb, .aurora, .step.active .dot, .box { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="wrap">
+  <header>
+    <div class="logo" data-icon="logo"></div>
+    <div>
+      <h1>AutoVision</h1>
+      <div class="sub">AI AUTHENTICITY · DAMAGE CLASSIFICATION · GRAD-CAM</div>
+    </div>
+    <div class="sys"><i class="led" id="led"></i><span id="sys-t">CONNECTING…</span></div>
+  </header>
+
+  <div class="glass steps" id="steps">
+    <div class="step"><div class="dot" data-icon="upload"></div><span>Upload</span></div>
+    <i class="link"></i>
+    <div class="step"><div class="dot" data-icon="shield"></div><span>Authenticity</span></div>
+    <i class="link"></i>
+    <div class="step"><div class="dot" data-icon="layers"></div><span>Damage class</span></div>
+    <i class="link"></i>
+    <div class="step"><div class="dot" data-icon="eye"></div><span>Grad-CAM</span></div>
+  </div>
+
+  <label class="glass drop" id="drop">
+    <div class="orb" data-icon="camera"></div>
+    <div class="droptext">
+      <b>Drop a vehicle photo or click to browse</b>
+      <span>JPG / PNG · analysis starts automatically</span>
+    </div>
+    <input id="file" type="file" accept="image/*" hidden>
+  </label>
+  <p id="err"></p>
+
+  <section class="stage" id="stage" hidden>
+    <div class="glass viewer-card">
+      <div class="viewer" id="viewer">
+        <img class="base" id="img-base" alt="Uploaded vehicle photo">
+        <img class="heat" id="img-heat" alt="">
+        <div class="box" id="box" hidden><div class="tag" id="tag"></div></div>
+        <div class="scan"><div class="sgrid"></div><div class="sline"></div></div>
+        <i class="hc tl"></i><i class="hc tr"></i><i class="hc bl"></i><i class="hc br"></i>
+        <div class="hud" id="hud"></div>
+      </div>
+      <div class="controls" id="controls" hidden>
+        <button class="tgl active" id="t-heat" type="button"><span data-icon="eye"></span>Grad-CAM</button>
+        <button class="tgl active" id="t-box" type="button"><span data-icon="crosshair"></span>Damage zone</button>
+        <label class="slider">Intensity <input id="range" type="range" min="0" max="100" value="100"></label>
+        <button class="tgl" id="t-new" type="button"><span data-icon="reset"></span>New scan</button>
+      </div>
+      <p class="notice" id="heatmsg" hidden></p>
+      <figure id="ai-fig" hidden>
+        <img id="img-ai" alt="AI detector attention map">
+        <figcaption>AI detector attention (model sees the centre crop only)</figcaption>
+      </figure>
+    </div>
+
+    <div class="glass panel">
+      <span class="badge busy" id="badge"><span id="badge-i"></span><span id="badge-t">Analyzing…</span></span>
+
+      <div class="clsrow">
+        <div class="clsicon" id="cls-i"></div>
+        <div><div class="cap">Predicted damage type</div><div class="cls" id="cls">—</div></div>
+      </div>
+
+      <div class="ringrow">
+        <div class="ringwrap"><div class="ticks"></div><div class="ring" id="ring"><b id="ring-val">–</b></div></div>
+        <div class="ringcap" id="ring-cap"></div>
+      </div>
+
+      <div><h3>Class probabilities</h3><div id="bars"></div></div>
+
+      <div>
+        <h3>Authenticity check</h3>
+        <div class="bar"><span id="ai-fill"></span><i class="mark" id="ai-mark"></i></div>
+        <div class="ends"><span>REAL</span><span id="ai-text"></span><span>AI</span></div>
+      </div>
+
+      <div class="tiles">
+        <div class="tile"><span data-icon="clock"></span><b id="m-lat">–</b><small>Latency</small></div>
+        <div class="tile"><span data-icon="bot"></span><b id="m-ai">–</b><small>AI score</small></div>
+        <div class="tile"><span data-icon="gauge"></span><b id="m-thr">–</b><small>Threshold</small></div>
+      </div>
+
+      <p class="note">The damage zone is an approximation derived from the model's attention map (Grad-CAM). It is not an object detector. The heatmap is normalized per image: red means "most attended area", not "strong evidence". Read confidence from the score.</p>
+    </div>
+  </section>
+
+  <footer>ONNX RUNTIME · GRAD-CAM · MLOPS PIPELINE</footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+const ICONS = {
+  logo: '<path d="M12 2.5 20 7v10l-8 4.5L4 17V7l8-4.5Z"/><circle cx="12" cy="12" r="3"/><path d="M12 7v2M12 15v2M7 12h2M15 12h2"/>',
+  upload: '<path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  shield: '<path d="M12 3 4 6v6c0 4.5 3.2 8 8 9 4.8-1 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  crosshair: '<circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/>',
+  check: '<path d="m5 12 4.5 4.5L19 7"/>',
+  alert: '<path d="M12 4 2.5 20h19L12 4Z"/><path d="M12 10v5M12 17.5v.5"/>',
+  bot: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16.5h6"/>',
+  glass: '<path d="M4 4h16v16H4Z"/><path d="m4 4 9 7-3 3 6 6M13 11l7-1"/>',
+  car: '<path d="M3 15v-3l2-5h14l2 5v3"/><path d="M3 15h18"/><circle cx="7.5" cy="16.5" r="1.8"/><circle cx="16.5" cy="16.5" r="1.8"/>',
+  scratch: '<path d="m5 19 14-14M9 19l10-10M5 15 15 5"/>',
+  wheel: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 4v5.5M12 14.5V20M4 12h5.5M14.5 12H20"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  gauge: '<path d="M4 16a8 8 0 1 1 16 0"/><path d="m12 16 4-5"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/>',
+};
+const svg = (n) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ICONS.layers}</svg>`;
+document.querySelectorAll("[data-icon]").forEach((el) => { el.innerHTML = svg(el.dataset.icon); });
+
+const CLASSES = {
+  "broken-glass": ["Broken glass", "glass"],
+  "part-damage": ["Part damage", "car"],
+  "scratch": ["Scratch", "scratch"],
+  "wheel-damage": ["Wheel damage", "wheel"],
+};
+const nice = (c) => (CLASSES[c] ? CLASSES[c][0] : c);
+const iconOf = (c) => (CLASSES[c] ? CLASSES[c][1] : "layers");
+const STATUS = {
+  classified: ["ok", "check", "Damage confirmed"],
+  uncertain_manual_review: ["warn", "alert", "Uncertain · manual review"],
+  rejected_ai: ["bad", "bot", "AI-generated · rejected"],
+};
+const pct = (v) => (v * 100).toFixed(1) + "%";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const MIN_SCAN_MS = 2400;
+
+let heatOn = true, boxOn = true, heatReady = false, timers = [], objUrl = null;
+
+/* pipeline stepper */
+const stepEls = [...document.querySelectorAll(".step")];
+const linkEls = [...document.querySelectorAll("#steps .link")];
+function setSteps(states) {
+  stepEls.forEach((el, i) => { el.className = "step " + (states[i] || ""); });
+  linkEls.forEach((el, i) => el.classList.toggle("fill", states[i] === "done"));
+}
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
+/* toggles */
+const heat = $("img-heat");
+function applyToggles() {
+  heat.classList.toggle("on", heatOn && heatReady);
+  $("box").style.visibility = boxOn ? "visible" : "hidden";
+  $("t-heat").classList.toggle("active", heatOn);
+  $("t-box").classList.toggle("active", boxOn);
+}
+heat.onload = () => {
+  heatReady = true;
+  requestAnimationFrame(() => requestAnimationFrame(applyToggles));
+};
+$("t-heat").addEventListener("click", () => { heatOn = !heatOn; applyToggles(); });
+$("t-box").addEventListener("click", () => { boxOn = !boxOn; applyToggles(); });
+$("t-new").addEventListener("click", () => $("file").click());
+$("range").addEventListener("input", (e) => $("viewer").style.setProperty("--heat", e.target.value / 100));
+
+function setBadge(kind, icon, text) {
+  $("badge").className = "badge " + kind;
+  $("badge-i").innerHTML = svg(icon);
+  $("badge-t").textContent = text;
+}
+
+function countUp(el, to) {
+  const t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min((t - t0) / 900, 1);
+    el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))) + "%";
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function setRing(frac, caption) {
+  $("ring").style.setProperty("--p", (frac * 100).toFixed(1));
+  countUp($("ring-val"), Math.round(frac * 100));
+  $("ring-cap").textContent = caption;
+}
+
+function renderBars(items) {
+  const box = $("bars");
+  box.replaceChildren();
+  items.sort((a, b) => b.p - a.p).forEach((it) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const l = document.createElement("span");
+    l.className = "lbl";
+    const ic = document.createElement("i");
+    ic.innerHTML = svg(it.icon);
+    const tx = document.createElement("span");
+    tx.textContent = it.label;
+    l.append(ic, tx);
+    const r = document.createElement("span");
+    r.textContent = pct(it.p);
+    row.append(l, r);
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    const fill = document.createElement("span");
+    bar.appendChild(fill);
+    box.append(row, bar);
+    requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = it.p * 100 + "%"; }));
+  });
+}
+
+function placeBox(region, confident, label) {
+  const box = $("box");
+  if (!region) { box.hidden = true; return; }
+  box.style.left = region.x * 100 + "%";
+  box.style.top = region.y * 100 + "%";
+  box.style.width = region.w * 100 + "%";
+  box.style.height = region.h * 100 + "%";
+  box.className = "box" + (confident ? "" : " unsure") + (region.y < 0.1 ? " inside" : "");
+  $("tag").textContent = label;
+  box.hidden = false;
+}
+
+function setControls(heatAvailable, boxAvailable) {
+  $("t-heat").disabled = !heatAvailable;
+  $("range").disabled = !heatAvailable;
+  $("t-box").disabled = !boxAvailable;
+  $("controls").hidden = false;
+}
+
+function render(data) {
+  const ai = data.ai_detector, dmg = data.damage_classifier;
+  const [kind, icon, text] = STATUS[data.status] || ["warn", "alert", data.status];
+  setBadge(kind, icon, text);
+  $("viewer").classList.remove("scanning");
+
+  $("m-lat").textContent = data.latency_ms + " ms";
+  $("m-ai").textContent = pct(ai.p_ai);
+  $("ai-fill").style.width = ai.p_ai * 100 + "%";
+  $("ai-mark").style.left = ai.threshold * 100 + "%";
+  $("ai-text").textContent = `${pct(ai.p_ai)} · thr ${ai.threshold}`;
+
+  if (dmg) {
+    $("cls-i").innerHTML = svg(iconOf(dmg.predicted_class));
+    $("cls").textContent = nice(dmg.predicted_class);
+    $("m-thr").textContent = dmg.threshold;
+    setRing(dmg.confidence, `Confidence score · threshold ${Math.round(dmg.threshold * 100)}%`);
+    renderBars(Object.entries(dmg.probabilities).map(([k, p]) => ({ label: nice(k), icon: iconOf(k), p })));
+    placeBox(dmg.region, dmg.is_confident,
+      `${dmg.is_confident ? "" : "UNSURE · "}${nice(dmg.predicted_class).toUpperCase()} · ${Math.round(dmg.confidence * 100)}%`);
+    if (dmg.cam_base64) {
+      setControls(true, !!dmg.region);
+      heatReady = true;
+      heat.src = "data:image/png;base64," + dmg.cam_base64;
+      setSteps(["done", "done", "done", "done"]);
+    } else {
+      setControls(false, !!dmg.region);
+      $("heatmsg").textContent = "Grad-CAM is unavailable on this server (cam_weights.npz was not loaded).";
+      $("heatmsg").hidden = false;
+      setSteps(["done", "done", "done", "skip"]);
+    }
+  } else {
+    $("cls-i").innerHTML = svg("bot");
+    $("cls").textContent = "Synthetic image";
+    $("m-thr").textContent = ai.threshold;
+    setRing(ai.p_ai, "AI probability · damage analysis skipped");
+    renderBars([
+      { label: "Real", icon: "camera", p: ai.p_real },
+      { label: "AI-generated", icon: "bot", p: ai.p_ai },
+    ]);
+    placeBox(null);
+    setControls(false, false);
+    if (ai.cam_base64) {
+      $("img-ai").src = "data:image/png;base64," + ai.cam_base64;
+      $("ai-fig").hidden = false;
+    }
+    setSteps(["done", "fail", "skip", ai.cam_base64 ? "done" : "skip"]);
+  }
+  applyToggles();
+}
+
+async function analyze(file) {
+  clearTimers();
+  $("err").textContent = "";
+  $("drop").classList.add("compact");
+  $("stage").hidden = false;
+
+  heatReady = false;
+  heat.classList.remove("on");
+  heat.removeAttribute("src");
+  $("box").hidden = true;
+  $("controls").hidden = true;
+  $("heatmsg").hidden = true;
+  $("ai-fig").hidden = true;
+  if (objUrl) URL.revokeObjectURL(objUrl);
+  objUrl = URL.createObjectURL(file);
+  $("img-base").src = objUrl;
+  $("hud").textContent = "SRC · " + file.name;
+  $("viewer").classList.add("scanning");
+
+  setBadge("busy", "layers", "Analyzing…");
+  $("cls-i").innerHTML = svg("layers");
+  $("cls").textContent = "—";
+  $("ring").style.setProperty("--p", 0);
+  $("ring-val").textContent = "–";
+  $("ring-cap").textContent = "";
+  $("bars").replaceChildren();
+  $("ai-fill").style.width = "0";
+  $("ai-text").textContent = "";
+  $("m-lat").textContent = $("m-ai").textContent = $("m-thr").textContent = "–";
+
+  setSteps(["done", "active", "", ""]);
+  timers.push(setTimeout(() => setSteps(["done", "done", "active", ""]), 900));
+  timers.push(setTimeout(() => setSteps(["done", "done", "done", "active"]), 1700));
+
+  try {
+    const form = new FormData();
+    form.append("file", file);
+    const [res] = await Promise.all([fetch("/predict", { method: "POST", body: form }), sleep(MIN_SCAN_MS)]);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Unknown error");
+    clearTimers();
+    render(data);
+  } catch (e) {
+    clearTimers();
+    setSteps(["", "", "", ""]);
+    $("viewer").classList.remove("scanning");
+    $("stage").hidden = true;
+    $("err").textContent = "Error: " + e.message;
+  }
+}
+
+$("file").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (f) analyze(f);
+});
+const drop = $("drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => { const f = e.dataTransfer.files[0]; if (f) analyze(f); });
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => e.preventDefault());
+
+fetch("/health").then((r) => r.json()).then((h) => {
+  $("sys-t").textContent = h.cam_enabled ? "SYSTEM ONLINE · GRAD-CAM READY" : "ONLINE · GRAD-CAM OFF";
+  $("led").className = "led " + (h.cam_enabled ? "on" : "warn");
+}).catch(() => {
+  $("sys-t").textContent = "OFFLINE";
+  $("led").className = "led off";
+});
+</script>
+</body>
+</html>

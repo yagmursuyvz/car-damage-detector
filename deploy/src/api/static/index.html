@@ -1,131 +1,126 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Araç Hasar Analizi</title>
-<style>
-:root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#5f6b7a;--line:#dfe4ea;--accent:#2563eb;--on:#fff;--ok:#15803d;--okbg:#e6f4ea;--warn:#a15c07;--warnbg:#fdf1dc;--bad:#b42318;--badbg:#fdebea}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1317;--card:#171c22;--text:#e8ecf1;--muted:#9aa6b4;--line:#29313a;--accent:#7aa7ff;--on:#0b1220;--ok:#6fd49a;--okbg:#10291a;--warn:#f0b35a;--warnbg:#2f230d;--bad:#ff8f8f;--badbg:#341616}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:640px;margin:0 auto;padding:28px 16px 56px}
-h1{font-size:1.6rem;margin:0 0 4px}
-h2{font-size:1.3rem;margin:8px 0 2px}
-.muted{color:var(--muted)}
-.small{font-size:.85rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
-#drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:30px 16px;text-align:center;cursor:pointer;color:var(--muted)}
-#drop.over{border-color:var(--accent);color:var(--accent)}
-#drop strong{color:var(--text)}
-#preview{display:none;width:100%;max-height:340px;object-fit:contain;border-radius:10px;margin-top:14px}
-#go{width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:var(--accent);color:var(--on);font:inherit;font-weight:600;cursor:pointer}
-#go:disabled{opacity:.45;cursor:not-allowed}
-.err{margin-top:14px;padding:12px;border-radius:10px;background:var(--badbg);color:var(--bad)}
-.tone-ok{--tone:var(--ok);--tonebg:var(--okbg)}
-.tone-warn{--tone:var(--warn);--tonebg:var(--warnbg)}
-.tone-bad{--tone:var(--bad);--tonebg:var(--badbg)}
-.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600;background:var(--tonebg);color:var(--tone)}
-.row{display:grid;grid-template-columns:minmax(0,140px) 1fr 56px;gap:10px;align-items:center;margin:6px 0;font-size:.92rem}
-.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--accent)}
-details{margin-top:14px}
-summary{cursor:pointer;color:var(--muted);font-size:.9rem}
-pre{overflow-x:auto;background:var(--bg);padding:10px;border-radius:8px;font-size:.8rem}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Araç Hasar & AI Sahtekârlık Analizi</title>
+  <style>
+    :root { --bg:#0b1020; --card:#131b31; --text:#e6ecf8; --muted:#94a3b8; --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --accent:#38bdf8; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); }
+    .wrap { max-width:980px; margin:32px auto; padding:0 16px; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    .card { background:var(--card); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:20px; margin-top:16px; }
+    .drop { border:2px dashed rgba(56,189,248,.45); border-radius:12px; padding:28px; text-align:center; cursor:pointer; }
+    .btn { background:var(--accent); color:#061220; border:0; padding:10px 18px; border-radius:10px; font-weight:700; cursor:pointer; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin-top:16px; }
+    img.preview { width:100%; border-radius:10px; border:1px solid rgba(255,255,255,.1); }
+    .badge { display:inline-block; padding:4px 10px; border-radius:999px; font-size:13px; font-weight:700; }
+    .ok { background:rgba(34,197,94,.18); color:#86efac; }
+    .bad { background:rgba(239,68,68,.18); color:#fca5a5; }
+    .warn { background:rgba(245,158,11,.18); color:#fcd34d; }
+    a { color:var(--accent); text-decoration:none; font-size:14px; }
+    pre { background:#090e1c; padding:12px; border-radius:10px; overflow:auto; font-size:12px; color:#cbd5e1; }
+  </style>
 </head>
 <body>
-<main>
-  <h1>Araç Hasar Analizi</h1>
-  <p class="muted">Bir araç fotoğrafı yükleyin: önce fotoğrafın gerçek olup olmadığı kontrol edilir, sonra hasar türü belirlenir.</p>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h2 style="margin:0;">Araç Hasar & AI Sahtekârlık Doğrulama</h2>
+        <div style="color:var(--muted);font-size:14px;">Sıralı Pipeline: 1) AI / Real Kapısı → 2) Gerçekse 4 Sınıflı Hasar Türü + CAM</div>
+      </div>
+      <a href="/metrics" target="_blank">Prometheus /metrics ↗</a>
+    </div>
 
-  <div class="card">
-    <input id="file" type="file" accept="image/*" hidden>
-    <label id="drop" for="file"><strong>Fotoğraf seçin</strong> ya da buraya sürükleyin<br><span class="small">JPG, PNG veya WebP</span></label>
-    <img id="preview" alt="Seçilen fotoğraf önizlemesi">
-    <button id="go" disabled>Analiz et</button>
-    <p id="wait" class="muted small" hidden>Sunucu uyanıyor olabilir, lütfen bekleyin…</p>
-    <div id="err" class="err" hidden></div>
+    <div class="card">
+      <form id="form">
+        <label class="drop" id="drop">
+          <div id="fileLabel">Görsel seçin veya buraya sürükleyin (JPG/PNG)</div>
+          <input id="fileInput" type="file" accept="image/*" hidden />
+        </label>
+        <div style="margin-top:14px;display:flex;gap:12px;align-items:center;">
+          <button class="btn" type="submit">Analiz Et</button>
+          <span id="statusText" style="color:var(--muted);font-size:14px;"></span>
+        </div>
+      </form>
+    </div>
+
+    <div id="resultCard" class="card" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span id="statusBadge" class="badge"></span>
+        <span id="latencyText" style="color:var(--muted);font-size:13px;"></span>
+      </div>
+
+      <div class="grid">
+        <div>
+          <h4>Orijinal Görsel</h4>
+          <img id="origImg" class="preview" alt="Orijinal" />
+        </div>
+        <div id="aiCamBox" style="display:none;">
+          <h4>AI/Real CAM Isı Haritası</h4>
+          <img id="aiCamImg" class="preview" alt="AI CAM" />
+        </div>
+        <div id="dmgCamBox" style="display:none;">
+          <h4>Hasar Türü CAM Isı Haritası</h4>
+          <img id="dmgCamImg" class="preview" alt="Damage CAM" />
+        </div>
+      </div>
+
+      <pre id="jsonOut"></pre>
+    </div>
   </div>
 
-  <div id="result" class="card" hidden>
-    <span id="badge" class="badge"></span>
-    <h2 id="title"></h2>
-    <p id="desc" class="muted"></p>
-    <div id="scores"></div>
-    <details><summary>Teknik detaylar</summary><pre id="raw"></pre></details>
-  </div>
+  <script>
+    const form = document.getElementById("form");
+    const fileInput = document.getElementById("fileInput");
+    const drop = document.getElementById("drop");
+    const fileLabel = document.getElementById("fileLabel");
+    const statusText = document.getElementById("statusText");
+    const resultCard = document.getElementById("resultCard");
 
-  <p class="muted small">Demo amaçlıdır; sonuçlar sigorta değerlendirmesi yerine geçmez. Ücretsiz sunucu uyuyorsa ilk analiz bir dakikaya kadar sürebilir.</p>
-</main>
-<script>
-const $=id=>document.getElementById(id);
-const LABELS={"scratch":"Çizik","broken-glass":"Kırık cam","wheel-damage":"Jant / tekerlek hasarı","part-damage":"Parça hasarı"};
-const name=k=>LABELS[k]||k;
-const pct=v=>(v*100).toFixed(1).replace(".",",")+"%";
-let file=null;
-
-function showErr(m){$("err").textContent=m;$("err").hidden=false;}
-function setFile(f){
-  $("err").hidden=true;$("result").hidden=true;
-  if(!f||!f.type.startsWith("image/")){showErr("Lütfen bir fotoğraf (JPG, PNG, WebP) seçin.");return;}
-  file=f;
-  $("preview").src=URL.createObjectURL(f);$("preview").style.display="block";
-  $("go").disabled=false;
-}
-$("file").addEventListener("change",e=>setFile(e.target.files[0]));
-const drop=$("drop");
-["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over");}));
-["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over");}));
-drop.addEventListener("drop",e=>setFile(e.dataTransfer.files[0]));
-
-$("go").addEventListener("click",async()=>{
-  if(!file)return;
-  const btn=$("go");btn.disabled=true;btn.textContent="Analiz ediliyor…";
-  $("err").hidden=true;$("result").hidden=true;
-  const slow=setTimeout(()=>{$("wait").hidden=false;},6000);
-  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),120000);
-  try{
-    const fd=new FormData();fd.append("file",file);
-    const r=await fetch("/predict",{method:"POST",body:fd,signal:ctl.signal});
-    if(!r.ok){let d="";try{d=(await r.json()).detail||"";}catch(_){}throw new Error(d||("Sunucu hatası ("+r.status+")"));}
-    render(await r.json());
-  }catch(e){
-    showErr(e.name==="AbortError"?"İstek zaman aşımına uğradı. Lütfen tekrar deneyin.":"Analiz başarısız: "+e.message);
-  }finally{
-    clearTimeout(slow);clearTimeout(to);$("wait").hidden=true;btn.disabled=false;btn.textContent="Analiz et";
-  }
-});
-
-function render(d){
-  const res=$("result"),ai=d.ai_detector,dm=d.damage_classifier;
-  let tone,badge,title,desc;
-  if(d.status==="rejected_ai"){
-    tone="bad";badge="Reddedildi";title="Yapay zekâ üretimi olabilir";
-    desc="Gerçek fotoğraf olasılığı "+pct(ai.p_real)+". Bu görselde hasar analizi yapılmadı.";
-  }else if(d.status==="classified"){
-    tone="ok";badge="Sınıflandırıldı";title=name(dm.label);
-    desc="Güven: "+pct(dm.confidence)+" · Gerçek fotoğraf olasılığı: "+pct(ai.p_real);
-  }else{
-    tone="warn";badge="Belirsiz";title="Emin olunamadı";
-    desc="En yüksek tahmin "+name(dm.raw_prediction)+" ("+pct(dm.confidence)+"), güven eşiğinin ("+pct(dm.threshold)+") altında.";
-  }
-  res.className="card tone-"+tone;
-  $("badge").textContent=badge;$("title").textContent=title;$("desc").textContent=desc;
-  const box=$("scores");box.textContent="";
-  if(dm){
-    Object.entries(dm.scores).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{
-      const row=document.createElement("div");row.className="row";
-      const l=document.createElement("span");l.textContent=name(k);
-      const bar=document.createElement("div");bar.className="bar";
-      const i=document.createElement("i");i.style.width=(v*100)+"%";bar.appendChild(i);
-      const p=document.createElement("span");p.textContent=pct(v);p.style.textAlign="right";
-      row.append(l,bar,p);box.appendChild(row);
+    drop.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files[0]) fileLabel.textContent = fileInput.files[0].name;
     });
-  }
-  $("raw").textContent=JSON.stringify(d,null,2);
-  res.hidden=false;res.scrollIntoView({behavior:"smooth",block:"nearest"});
-}
-</script>
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = fileInput.files[0];
+      if (!f) return;
+      document.getElementById("origImg").src = URL.createObjectURL(f);
+      statusText.textContent = "Çalıştırılıyor...";
+
+      const fd = new FormData();
+      fd.append("file", f);
+      const res = await fetch("/predict", { method: "POST", body: fd });
+      const data = await res.json();
+      statusText.textContent = "";
+      resultCard.style.display = "block";
+
+      const badge = document.getElementById("statusBadge");
+      if (data.status === "rejected_ai") {
+        badge.className = "badge bad";
+        badge.textContent = "AI / SAHTE ŞÜPHESİ (Hasar Analizi Atlandı)";
+      } else if (data.status === "classified") {
+        badge.className = "badge ok";
+        badge.textContent = "GERÇEK • " + data.damage_classifier.predicted_class;
+      } else {
+        badge.className = "badge warn";
+        badge.textContent = "BELİRSİZ (" + data.status + ")";
+      }
+
+      document.getElementById("latencyText").textContent = "Gecikme: " + data.latency_ms + " ms";
+
+      const aiCam = data.ai_detector?.cam_base64;
+      document.getElementById("aiCamBox").style.display = aiCam ? "block" : "none";
+      if (aiCam) document.getElementById("aiCamImg").src = "data:image/png;base64," + aiCam;
+
+      const dmgCam = data.damage_classifier?.cam_base64;
+      document.getElementById("dmgCamBox").style.display = dmgCam ? "block" : "none";
+      if (dmgCam) document.getElementById("dmgCamImg").src = "data:image/png;base64," + dmgCam;
+
+      document.getElementById("jsonOut").textContent = JSON.stringify(data, null, 2);
+    });
+  </script>
 </body>
 </html>
