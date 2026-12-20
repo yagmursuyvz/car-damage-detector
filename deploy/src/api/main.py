@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 import onnxruntime as ort
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -81,7 +82,9 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Car Damage Detector API", version="1.0.0", lifespan=lifespan)
 
-
+@app.get("/", include_in_schema=False)
+def index() -> FileResponse:
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
 @app.get("/health")
 def health() -> dict[str, Any]:
     cfg = STATE["cfg"]
