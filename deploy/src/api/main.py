@@ -6,7 +6,7 @@ import json
 import os
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -241,7 +241,7 @@ async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
         }
         _append_prediction_log(
             {
-                "ts": datetime.now(timezone.utc).isoformat(),
+                "ts": datetime.now(UTC).isoformat(),
                 "filename": file.filename,
                 "status": "rejected_ai",
                 "p_ai": ai_info["p_ai"],
@@ -295,7 +295,7 @@ async def predict(file: UploadFile = File(...)) -> dict[str, Any]:  # noqa: B008
     }
     _append_prediction_log(
         {
-            "ts": datetime.now(timezone.utc).isoformat(),
+            "ts": datetime.now(UTC).isoformat(),
             "filename": file.filename,
             "status": status,
             "p_ai": ai_info["p_ai"],
