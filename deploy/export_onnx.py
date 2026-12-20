@@ -6,12 +6,12 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 import torch
-import torch.nn as nn
+from torch import nn
 
 DEPLOY_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DEPLOY_DIR))
 
-from src.api.main import ROOT, load_models  # noqa: E402
+from src.api.main import ROOT, load_models
 
 
 class CamWrapper(nn.Module):
