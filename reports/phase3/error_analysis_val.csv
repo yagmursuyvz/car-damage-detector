@@ -1,0 +1,11 @@
+path,source,y_true,prob_ai,decision_3way,abs_err
+data/real/val/real_cardd_dev_0015.jpg,cardd,0,1.0,ai,1.0
+data/real/val/real_cardd_dev_0031.jpg,cardd,0,1.0,ai,1.0
+data/real/val/real_cardd_dev_0044.jpg,cardd,0,1.0,ai,1.0
+data/real/val/real_cardd_dev_0008.jpg,cardd,0,1.0,ai,1.0
+data/real/val/real_cardd_dev_0049.jpg,cardd,0,1.0,ai,1.0
+data/real/val/real_cardd_dev_0052.jpg,cardd,0,1.0,ai,1.0
+data/real/val/real_cardd_dev_0002.jpg,cardd,0,1.0,ai,1.0
+data/real/val/real_cardd_dev_0050.jpg,cardd,0,0.9999989,ai,0.999998927116394
+data/real/val/real_cardd_dev_0024.jpg,cardd,0,0.9995409,ai,0.9995409250259399
+data/real/val/real_cardd_dev_0006.jpg,cardd,0,0.99716103,ai,0.9971610307693481
