@@ -65,9 +65,9 @@ class SplitImageDataset(Dataset):
 
     def __getitem__(self, idx: int) -> tuple[torch.Tensor, int]:
         img_path, label = self.samples[idx]
-        with Image.open(img_path) as img:
-            img = img.convert("RGB")
-            tensor = self.transform(img)
+        with Image.open(img_path) as raw_img:
+            rgb_img = raw_img.convert("RGB")
+            tensor = self.transform(rgb_img)
         return tensor, label
 
 
